@@ -29,6 +29,7 @@ export type MemoUserRow = typeof memoUserRow.Type;
 export const teamLeaderRow = Schema.Struct({
   ...memoUserFields,
   mentee_count: Schema.NullOr(Schema.Number),
+  mentee_uids: Schema.NullOr(Schema.Array(Schema.String)),
 });
 export type TeamLeaderRow = typeof teamLeaderRow.Type;
 
@@ -200,6 +201,15 @@ export const getTeamLeaders = endpoint({
   path: "/api/users/team-leaders",
   access: "authenticated",
   output: Schema.Array(teamLeaderRow),
+});
+
+/** Display names ("First Last") keyed by Scholar ID. UIDs with no roster row or no name are left out. */
+export const getScholarNames = endpoint({
+  method: "POST",
+  path: "/api/users/scholar-names",
+  access: "team_leader",
+  body: Schema.Struct({ uids: Schema.Array(Schema.String) }),
+  output: Schema.Record(Schema.String, Schema.String),
 });
 
 export const getDirectory = endpoint({

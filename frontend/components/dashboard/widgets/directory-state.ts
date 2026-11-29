@@ -1,5 +1,9 @@
+import type { TeamLeaderRow } from "@css-atlas/shared/contracts/users";
+
 export type DirectoryView = "flat" | "grouped";
 export type DirectorySort = "asc" | "desc";
+
+export type { DirectoryPerson } from "@css-atlas/shared/contracts/users";
 
 export type DirectoryFilters = {
   team: string;
@@ -35,6 +39,22 @@ export function directoryMenteePath(
   if (!uid || !isMentee) return null;
   const path = `/dashboard/directory/${encodeURIComponent(uid)}`;
   return cohort != null && Number.isFinite(cohort) ? `${path}?cohort=${cohort}` : path;
+}
+
+/** A row from GET /api/users/team-leaders, trimmed to what the Directory reads. */
+export type DirectoryTeamLeader = Pick<TeamLeaderRow, "uid" | "mentee_count" | "mentee_uids">;
+
+/** Indexes team leaders by UID; Directory rows carry no team leader flag of their own. */
+export function teamLeadersByUid(rows: ReadonlyArray<DirectoryTeamLeader>): Map<string, DirectoryTeamLeader> {
+  return new Map(rows.map((row) => [row.uid, row]));
+}
+
+/** The team leader behind a Directory row; null keeps the row's existing open behavior. */
+export function directoryTeamLeaderFor(
+  uid: string | null,
+  teamLeaders: ReadonlyMap<string, DirectoryTeamLeader>,
+): DirectoryTeamLeader | null {
+  return uid ? teamLeaders.get(uid) ?? null : null;
 }
 
 /** The /api/users/directory query for the current filters, in the shape `callEndpoint` takes. */
