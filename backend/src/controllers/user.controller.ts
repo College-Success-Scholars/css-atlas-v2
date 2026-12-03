@@ -8,6 +8,7 @@ import * as contract from "@css-atlas/shared/contracts/users";
 import { implement } from "../http/endpoint.js";
 import {
   fetchAllUsersForMemo,
+  fetchScholarNamesByUids,
   fetchTeamLeaders,
   getDirectory,
   getDirectoryFacets,
@@ -35,6 +36,8 @@ export const userEndpoints = [
   implement(contract.getMemoUsers, () => fetchAllUsersForMemo()),
 
   implement(contract.getTeamLeaders, () => fetchTeamLeaders()),
+
+  implement(contract.getScholarNames, async ({ body }) => Object.fromEntries(await fetchScholarNamesByUids([...body.uids]))),
 
   implement(contract.getDirectory, ({ query }) => getDirectory(toDirectoryQuery(query))),
 
