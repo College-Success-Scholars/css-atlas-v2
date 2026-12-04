@@ -50,7 +50,7 @@ import type { TrafficSession, WeekEntryCount } from "@css-atlas/shared/contracts
 import * as dailyActivity from "@css-atlas/shared/contracts/daily-activity";
 import * as hoursBenchmark from "@css-atlas/shared/contracts/hours-benchmark";
 import * as tutoring from "@css-atlas/shared/contracts/tutoring";
-import type { MyTutoring, TutoringOverview } from "@css-atlas/shared/contracts/tutoring";
+import type { MyTutoring, TutorInvite, TutoringOverview } from "@css-atlas/shared/contracts/tutoring";
 import * as formLogs from "@css-atlas/shared/contracts/form-logs";
 import type {
   McfFormLogRow,
@@ -243,6 +243,10 @@ export async function upsertAttendanceExcuse(
 
 export async function getTutoringOverview(): Promise<TutoringOverview> {
   return callEndpoint(tutoring.getTutoringOverview);
+}
+
+export async function getTutorInvite(): Promise<TutorInvite> {
+  return callEndpoint(tutoring.getTutorInvite);
 }
 
 export async function getMyTutoring(): Promise<MyTutoring> {

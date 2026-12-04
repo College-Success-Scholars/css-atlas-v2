@@ -4,7 +4,7 @@
  *
  * Main dashboard page (/dashboard).
  * Renders the role-appropriate dashboard via resolveUserRole(): scholar,
- * team-leader/developer, or default.
+ * tutor (sent to Tutoring), team-leader/developer, or default.
  *
  * ## What belongs here
  * - Role detection and dashboard variant selection
@@ -16,6 +16,7 @@
 import { TeamLeaderDashboard } from "@/components/dashboard/roles/team-leader-dashboard";
 import { ScholarDashboard } from "@/components/dashboard/roles/scholar-dashboard";
 import { DefaultDashboard } from "@/components/dashboard/roles/default-dashboard";
+import { redirect } from "next/navigation";
 import { getRecentFormSubmissions } from "@/lib/server/data";
 import { getCurrentUser } from "@/lib/server/queries";
 import { canAccessMenteeMonitoring, resolveUserRole } from "@/lib/auth";
@@ -30,6 +31,8 @@ export default async function Page() {
     first_name?: string | null;
   } | null;
   const role = resolveUserRole(profile);
+
+  if (role === "tutor") redirect("/dashboard/tutoring");
 
   if (role === "scholar") {
     const entries = await getRecentFormSubmissions({
