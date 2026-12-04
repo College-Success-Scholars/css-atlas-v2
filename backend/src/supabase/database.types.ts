@@ -46,6 +46,89 @@ export type Database = {
         }
         Relationships: []
       }
+      assignment_completions: {
+        Row: {
+          assignment_id: string
+          completed_at: string
+          profile_id: string
+        }
+        Insert: {
+          assignment_id: string
+          completed_at?: string
+          profile_id?: string
+        }
+        Update: {
+          assignment_id?: string
+          completed_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignment_completions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignment_completions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assignments: {
+        Row: {
+          archived_at: string | null
+          audience_teams: string[]
+          created_at: string
+          created_by: string | null
+          due_date: string | null
+          form_url: string
+          id: string
+          message: string | null
+          source: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          audience_teams?: string[]
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          form_url: string
+          id?: string
+          message?: string | null
+          source?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          audience_teams?: string[]
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          form_url?: string
+          id?: string
+          message?: string | null
+          source?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_events: {
         Row: {
           description: string | null
