@@ -20,7 +20,7 @@ import type { UpcomingEvent } from "@css-atlas/shared/contracts/events";
 import { CurrentCaller } from "../context/current-caller.js";
 
 /** The program's public Google Calendar ("Calendar ID" in its Google Calendar settings). */
-export const PROGRAM_CALENDAR_ID = "";
+export const PROGRAM_CALENDAR_ID = "c_7638332b1a80824348f9f0926de7106c99b432744f82a313d9b62e3ae2e5cdd0@group.calendar.google.com";
 
 const FEED_URL = `https://calendar.google.com/calendar/ical/${encodeURIComponent(PROGRAM_CALENDAR_ID)}/public/basic.ics`;
 const CACHE_MS = 5 * 60 * 1000;
