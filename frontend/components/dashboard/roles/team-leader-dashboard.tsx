@@ -2,94 +2,70 @@
  * @file team-leader-dashboard.tsx
  * @module frontend/components/dashboard
  *
- * Dashboard view for users with the team_leader role.
- * Shows a summary of mentee activity, form completion rates, session hours,
- * and other team leader-relevant KPIs. Rendered by app/dashboard/page.tsx.
- *
- * ## What belongs here
- * - Team leader-specific dashboard layout and data aggregation
+ * Home page for team leaders and developers. Leads with the two things a team
+ * leader opens Atlas for (their own forms and their mentees), then what's
+ * coming up. Other pages stay in the sidebar. Rendered by app/dashboard/page.tsx.
  *
  * ## What does NOT belong here
  * - Scholar-only content (that's scholar-dashboard.tsx)
  */
 import Link from "next/link"
-import { DoorOpen, ChartColumn, Handshake, ClipboardCheck } from "lucide-react"
-
-const baseOverviewLinks = [
-  {
-    title: "Personal",
-    href: "/dashboard/personal",
-    icon: ClipboardCheck,
-    description:
-      "Track your WPL, MCF, and WAHF submission status.",
-  },
-  {
-    title: "Room Monitoring",
-    href: "/dashboard/room",
-    icon: DoorOpen,
-    description:
-      "View real-time room occupancy and scholar presence for study sessions and front desk duty.",
-  },
-  {
-    title: "Weekly Memo",
-    href: "/dashboard/memo",
-    icon: ChartColumn,
-    description:
-      "Review the weekly memo: scholar follow-up, team leader form compliance, and attendance.",
-  },
-] as const
-
-const menteesOverviewLink = {
-  title: "Mentees",
-  href: "/dashboard/mentee",
-  icon: Handshake,
-  description:
-    "Monitor your mentees' study sessions, front desk hours, tutoring, and WAHF status.",
-} as const
+import { ClipboardCheck, Handshake } from "lucide-react"
+import { ComingUpList } from "@/components/events/coming-up-list"
+import type { ComingUpItem } from "@/components/events/coming-up"
 
 type TeamLeaderDashboardProps = {
-  firstName?: string | null;
-  /** When false, hide the Mentees quick link (same gate as sidebar / mentee page). */
-  showMentees?: boolean;
-};
+  firstName?: string | null
+  /** When false, hide the Mentees button (same gate as sidebar / mentee page). */
+  showMentees?: boolean
+  /** The caller's assignments that are not checked off yet. */
+  openAssignmentCount?: number
+  /** First few "Coming up" items. */
+  comingUp?: readonly ComingUpItem[]
+}
 
-export function TeamLeaderDashboard({ firstName, showMentees = false }: TeamLeaderDashboardProps) {
-  const overviewLinks = showMentees
-    ? [baseOverviewLinks[0], menteesOverviewLink, ...baseOverviewLinks.slice(1)]
-    : [...baseOverviewLinks];
+function formsStatus(openAssignmentCount: number): string {
+  if (openAssignmentCount === 0) return "WAHF, WPL, MCF and assignments"
+  return `${openAssignmentCount} open assignment${openAssignmentCount === 1 ? "" : "s"} · WAHF, WPL, MCF`
+}
+
+export function TeamLeaderDashboard({
+  firstName,
+  showMentees = false,
+  openAssignmentCount = 0,
+  comingUp = [],
+}: TeamLeaderDashboardProps) {
+  const actions = [
+    { title: "My forms", href: "/dashboard/personal", icon: ClipboardCheck, description: formsStatus(openAssignmentCount) },
+    ...(showMentees
+      ? [{ title: "My mentees", href: "/dashboard/mentee", icon: Handshake, description: "Hours, WAHF and check-ins" }]
+      : []),
+  ]
   const trimmedFirstName = firstName?.trim()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {trimmedFirstName ? `Welcome back, ${trimmedFirstName}` : "Home"}
-        </h1>
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {trimmedFirstName ? `Welcome back, ${trimmedFirstName}` : "Home"}
+      </h1>
 
-      <section className="space-y-4" aria-labelledby="quick-overview-heading">
-        <div>
-          <h2 id="quick-overview-heading" className="text-lg font-medium">Quick Overview</h2>
-          <p className="text-sm text-muted-foreground">
-            Get started with monitoring your team and personal progress
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {overviewLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="block cursor-pointer rounded-lg border p-4 transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <div className="mb-2 flex items-center gap-2">
-                <item.icon className="size-5 shrink-0 text-muted-foreground" />
-                <h3 className="font-medium">{item.title}</h3>
-              </div>
-              <p className="text-sm text-muted-foreground">{item.description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <nav aria-label="Quick actions" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {actions.map((action) => (
+          <Link
+            key={action.href}
+            href={action.href}
+            className="flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <action.icon className="size-6 shrink-0 text-primary" aria-hidden />
+            <div className="min-w-0">
+              <h2 className="font-medium">{action.title}</h2>
+              <p className="text-sm text-muted-foreground">{action.description}</p>
+            </div>
+          </Link>
+        ))}
+      </nav>
+
+      <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
     </div>
   )
 }

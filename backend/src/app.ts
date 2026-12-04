@@ -37,6 +37,7 @@ import activityRoutes from "./routes/activity.routes.js";
 import tutorReportRoutes from "./routes/tutor-report-log.routes.js";
 import assignmentRoutes from "./routes/assignment.routes.js";
 import opportunityRoutes from "./routes/opportunity.routes.js";
+import eventRoutes from "./routes/event.routes.js";
 import attendanceRoutes from "./routes/attendance.routes.js";
 import hoursBenchmarkRoutes from "./routes/hours-benchmark.routes.js";
 import { requestLogger } from "./middleware/request-logger.js";
@@ -71,6 +72,7 @@ app.use(activityRoutes);
 app.use(tutorReportRoutes);
 app.use(assignmentRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/assignments
 app.use(opportunityRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/opportunities
+app.use(eventRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/events
 app.use(attendanceRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/attendance
 app.use(hoursBenchmarkRoutes);
 
