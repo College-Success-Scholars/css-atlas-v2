@@ -28,6 +28,7 @@ export type Database = {
           task_completion: Json | null
           uid: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: never
@@ -52,6 +53,7 @@ export type Database = {
           completed_at: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           completed_at?: string
@@ -93,6 +95,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           audience_teams?: string[]
@@ -142,6 +145,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           end_time: string
@@ -174,6 +178,7 @@ export type Database = {
           last_synced_at: string | null
           sync_token: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_synced_at?: string | null
@@ -192,6 +197,7 @@ export type Database = {
           id: number
           link: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -212,6 +218,7 @@ export type Database = {
           scholar_uid: string
           week_num: number | null
         }
+        ComputedFields: never
         Insert: {
           activity_date: string
           duration_minutes?: number | null
@@ -246,6 +253,7 @@ export type Database = {
           ss_required: number | null
           teams: string[]
         }
+        ComputedFields: never
         Insert: {
           app_role?: string | null
           cohort?: number | null
@@ -292,6 +300,7 @@ export type Database = {
           scholar_uid: string | null
           submitted_by_email: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type?: string | null
           created_at?: string | null
@@ -325,6 +334,7 @@ export type Database = {
           wed_min: number | null
           week_num: number | null
         }
+        ComputedFields: never
         Insert: {
           excuse?: string | null
           excuse_min?: number | null
@@ -370,6 +380,7 @@ export type Database = {
           tasks_completed: string | null
           tutoring_status: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -417,6 +428,7 @@ export type Database = {
           updated_at: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           meeting_time: string
@@ -457,6 +469,7 @@ export type Database = {
           mentee_uid: string
           mentor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -497,11 +510,12 @@ export type Database = {
           event_type: string
           id: string
           idempotency_key: string
-          payload: Json
+          payload: NonNullable<Json>
           recipient_id: string
           sent_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           channel: string
@@ -512,7 +526,7 @@ export type Database = {
           event_type: string
           id?: string
           idempotency_key: string
-          payload: Json
+          payload: NonNullable<Json>
           recipient_id: string
           sent_at?: string | null
           status?: string
@@ -527,7 +541,7 @@ export type Database = {
           event_type?: string
           id?: string
           idempotency_key?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           recipient_id?: string
           sent_at?: string | null
           status?: string
@@ -564,6 +578,7 @@ export type Database = {
           student_id: string | null
           teams: string[] | null
         }
+        ComputedFields: never
         Insert: {
           app_role?: string | null
           cohort?: number | null
@@ -571,7 +586,7 @@ export type Database = {
           emails?: string[] | null
           fd_required?: number | null
           first_name?: string | null
-          full_name?: string | null
+          full_name?: never
           id?: string
           last_name?: string | null
           majors?: string[] | null
@@ -592,7 +607,7 @@ export type Database = {
           emails?: string[] | null
           fd_required?: number | null
           first_name?: string | null
-          full_name?: string | null
+          full_name?: never
           id?: string
           last_name?: string | null
           majors?: string[] | null
@@ -629,6 +644,7 @@ export type Database = {
           start_time: string
           week_minute_range: unknown
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -639,7 +655,7 @@ export type Database = {
           semester_id: number
           session_kind: Database["public"]["Enums"]["session_kind"]
           start_time: string
-          week_minute_range?: unknown
+          week_minute_range?: never
         }
         Update: {
           created_at?: string
@@ -651,7 +667,7 @@ export type Database = {
           semester_id?: number
           session_kind?: Database["public"]["Enums"]["session_kind"]
           start_time?: string
-          week_minute_range?: unknown
+          week_minute_range?: never
         }
         Relationships: [
           {
@@ -681,6 +697,7 @@ export type Database = {
           week_num: number
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           excuse_min?: number | null
@@ -721,6 +738,7 @@ export type Database = {
           weeks_flagged: number
           wpl_submitted: boolean
         }
+        ComputedFields: never
         Insert: {
           fd_completion?: number
           fd_minutes?: number
@@ -774,6 +792,7 @@ export type Database = {
           semester_id: number
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -810,6 +829,7 @@ export type Database = {
           name: string
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -841,6 +861,7 @@ export type Database = {
           session_type: string | null
           submitted_by_email: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type?: string | null
           created_at?: string | null
@@ -876,6 +897,7 @@ export type Database = {
           wed_min: number | null
           week_num: number | null
         }
+        ComputedFields: never
         Insert: {
           excuse?: string | null
           excuse_min?: number | null
@@ -910,6 +932,7 @@ export type Database = {
           traffic_type: string | null
           uid: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_min?: string | null
@@ -933,6 +956,7 @@ export type Database = {
           tutoring_sessions: number
           week_num: number
         }
+        ComputedFields: never
         Insert: {
           semester_id: number
           total_entries?: number
@@ -966,6 +990,7 @@ export type Database = {
           start_time: string
           tutor_name: string
         }
+        ComputedFields: never
         Insert: {
           courses: string[]
           created_at?: string | null
@@ -1011,6 +1036,7 @@ export type Database = {
           teams: string[] | null
           uid: string | null
         }
+        ComputedFields: never
         Insert: {
           app_role?: string | null
           cohort?: number | null
@@ -1072,6 +1098,7 @@ export type Database = {
           team_leader_contact: string | null
           tl_meeting_in_person: string | null
         }
+        ComputedFields: never
         Insert: {
           assignment_grades?: Json | null
           course_change_details?: string | null
@@ -1114,6 +1141,7 @@ export type Database = {
           scholar_uid: string | null
           submitted_by_email: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           explanation?: string | null
@@ -1149,7 +1177,10 @@ export type Database = {
         Returns: number
       }
       extract_avg_grade_pct: { Args: { grades: Json }; Returns: number }
-      full_resync_daily_scholar_activity: { Args: never; Returns: undefined }
+      full_resync_daily_scholar_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_effective_requirement: {
         Args: {
           p_base_required: number
@@ -1168,7 +1199,7 @@ export type Database = {
         }[]
       }
       get_my_mentees: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           fd_required: number
           first_name: string
@@ -1193,8 +1224,11 @@ export type Database = {
         Args: { p_date: string; p_semester_id: number }
         Returns: boolean
       }
-      is_developer: { Args: never; Returns: boolean }
-      is_team_leader_or_above: { Args: never; Returns: boolean }
+      is_developer: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_team_leader_or_above: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       replace_mentor_mentee_assignments: {
         Args: { p_mentee_uids: string[]; p_mentor_id: string }
         Returns: undefined
