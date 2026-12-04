@@ -120,10 +120,10 @@ const readFeed = (asOf: Date): Effect.Effect<string | null> =>
 /** Upcoming calendar events for the next `days` days. Empty if the calendar can't be read. */
 export const listUpcomingEvents = (
   days: number,
-): Effect.Effect<{ events: UpcomingEvent[] }, never, CurrentCaller> =>
+): Effect.Effect<{ events: UpcomingEvent[]; until: string }, never, CurrentCaller> =>
   Effect.gen(function* () {
     const { asOf } = yield* CurrentCaller;
+    const until = new Date(asOf.getTime() + days * ONE_DAY_MS);
     const ics = yield* readFeed(asOf);
-    if (!ics) return { events: [] };
-    return { events: parseUpcomingEvents(ics, asOf, new Date(asOf.getTime() + days * ONE_DAY_MS)) };
+    return { events: ics ? parseUpcomingEvents(ics, asOf, until) : [], until: until.toISOString() };
   });

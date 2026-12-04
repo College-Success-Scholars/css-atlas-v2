@@ -29,5 +29,9 @@ export const listUpcomingEvents = endpoint({
   path: "/api/events/upcoming",
   access: "authenticated",
   query: Schema.Struct({ days: wholeNumber(1, "must be at least 1 day").check(Schema.isLessThanOrEqualTo(120, { message: "must be 120 days or fewer" })) }),
-  output: Schema.Struct({ events: Schema.Array(upcomingEvent) }),
+  output: Schema.Struct({
+    events: Schema.Array(upcomingEvent),
+    /** ISO instant: the end of the window, so callers can cut other lists at the same point. */
+    until: Schema.String,
+  }),
 });

@@ -53,11 +53,13 @@ export function formatEventWhen(event: Pick<UpcomingEvent, "starts_at" | "ends_a
 
 /**
  * Events and open assignments, soonest first. Assignments count only when they
- * are the caller's, not done, not past due, and have a due date.
+ * are the caller's, not done, not past due, and due before `until` (the end of
+ * the events' window, ISO), so both lists cover the same days.
  */
 export function buildComingUp(
   events: readonly UpcomingEvent[],
-  assignments: readonly Assignment[] = [],
+  assignments: readonly Assignment[],
+  until: string,
 ): ComingUpItem[] {
   const open = assignments.filter(
     (assignment): assignment is Assignment & { due_date: string } =>
@@ -81,7 +83,7 @@ export function buildComingUp(
   })
 
   const assignmentItems = open
-    .filter((assignment) => !matched.has(assignment.id))
+    .filter((assignment) => !matched.has(assignment.id) && parseEasternDate(assignment.due_date).toISOString() < until)
     .map((assignment): ComingUpItem => ({
       key: `assignment:${assignment.id}`,
       title: assignment.title,
