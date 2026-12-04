@@ -55,12 +55,12 @@ import type {
   LoggedIntervalInput,
   NormalizedInterval,
   OffShiftLogEvidence,
+  OpenSignInEvidence,
   ScheduledShiftInput,
   ShiftEvidence,
   ShiftStatus,
   ShiftSessionKind,
   TutoringEvidenceInput,
-  TutoringSessionLine,
   TutoringWeekSummary,
   WahfEvidence,
   WahfWeekSummary,
@@ -219,6 +219,8 @@ export function evaluateHours(params: {
   asOfMs: number;
   phase: WeekPhase;
   nonTerminalDates: ReadonlySet<string>;
+  /** Sign-ins with no sign-out; listed for this week but never counted. */
+  openSignIns?: OpenSignInEvidence[];
   /** Campus-week excuse minutes + note (`scholar_week_excuses`). */
   excuseMinutes?: number;
   excuseDescription?: string | null;
@@ -318,6 +320,13 @@ export function evaluateHours(params: {
       sourceIds: iv.sourceIds,
     }));
 
+  const openSignIns = (params.openSignIns ?? [])
+    .filter((o) => {
+      const startMs = o.start.getTime();
+      return startMs >= weekStartMs && startMs < weekEndExclusiveMs;
+    })
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+
   return {
     kind,
     assignmentAvailable: weekShifts.length > 0,
@@ -331,9 +340,11 @@ export function evaluateHours(params: {
     overageMinutes,
     pending,
     noShowCount: shiftEvidence.filter((s) => s.status === "no_show").length,
-    hasActivity: normalized.length > 0 || weekShifts.length > 0 || excuseMinutes > 0,
+    hasActivity:
+      normalized.length > 0 || weekShifts.length > 0 || excuseMinutes > 0 || openSignIns.length > 0,
     shifts: shiftEvidence,
     offShiftLogs,
+    openSignIns,
   };
 }
 
@@ -369,13 +380,22 @@ export function evaluateWahf(evidence: WahfEvidence, asOf: Date): WahfWeekSummar
 // Recorded tutoring attendance (task 2.7)
 // ---------------------------------------------------------------------------
 
+/** A session line while its rows are still being merged; returned as the read-only `TutoringSessionLine`. */
+type MutableSessionLine = {
+  reportId: string;
+  courses: string[];
+  date: string | null;
+  startTime: string | null;
+  endTime: string | null;
+};
+
 export function evaluateTutoring(evidence: TutoringEvidenceInput): TutoringWeekSummary {
   if (!evidence.available) {
     return { status: "unknown", recordedAttendance: false, reports: [] };
   }
 
   // Group by report ID so multiple courses (or repeated rows) stay one session.
-  const byId = new Map<string, TutoringSessionLine>();
+  const byId = new Map<string, MutableSessionLine>();
   for (const r of evidence.reports) {
     const existing = byId.get(r.reportId);
     if (existing) {
@@ -582,6 +602,7 @@ export function evaluateWeek(input: EvaluateWeekInput): WeekReviewSummary {
       asOfMs,
       phase,
       nonTerminalDates,
+      openSignIns: (input.openSignIns ?? []).filter((o) => o.kind === kind),
       excuseMinutes: excuse?.minutes ?? 0,
       excuseDescription: excuse?.description ?? null,
     });

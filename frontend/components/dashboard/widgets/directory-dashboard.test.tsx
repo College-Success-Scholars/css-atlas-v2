@@ -4,8 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { renderToString } from "react-dom/server";
 import { DirectoryDashboard } from "./directory-dashboard";
 
-const api = vi.hoisted(() => ({ backendGet: vi.fn(), backendPost: vi.fn() }));
-vi.mock("@/lib/client/api-client", () => api);
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+// Route each contract call to a path-keyed fake: GETs by path, POSTs by path and body.
+vi.mock("@/lib/client/api-client", () => ({
+  callEndpoint: (contract: { method: string; path: string }, request?: { body?: unknown }) =>
+    contract.method === "GET" ? api.get(contract.path) : api.post(contract.path, request?.body),
+}));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
@@ -30,7 +34,7 @@ const directory = {
 describe("DirectoryDashboard pins", () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ addEventListener() {}, removeEventListener() {} });
-    api.backendGet.mockImplementation(async (path: string) =>
+    api.get.mockImplementation(async (path: string) =>
       path.startsWith("/api/users/directory/facets")
         ? { ok: true, data: { teams: [], programRoles: [], cohorts: [] } }
         : { ok: true, data: directory },
@@ -118,12 +122,12 @@ describe("DirectoryDashboard pins", () => {
 describe("DirectoryDashboard team leader popup", () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ addEventListener() {}, removeEventListener() {} });
-    api.backendGet.mockImplementation(async (path: string) => {
+    api.get.mockImplementation(async (path: string) => {
       if (path === "/api/users/team-leaders") return { ok: true, data: [{ uid: "111", mentee_count: 0, mentee_uids: [] }] };
       if (path.startsWith("/api/users/directory/facets")) return { ok: true, data: { teams: [], programRoles: [], cohorts: [] } };
       return { ok: true, data: directory };
     });
-    api.backendPost.mockResolvedValue({ ok: true, data: [] });
+    api.post.mockResolvedValue({ ok: true, data: [] });
   });
 
   afterEach(() => {
@@ -136,7 +140,7 @@ describe("DirectoryDashboard team leader popup", () => {
 
   it("opens the popup when Enter is pressed on a team leader row", async () => {
     render(<DirectoryDashboard canViewTeamLeaderForms />);
-    await waitFor(() => expect(api.backendGet).toHaveBeenCalledWith("/api/users/team-leaders"));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/users/team-leaders"));
     fireEvent.keyDown(await row("Jordan Ellis"), { key: "Enter" });
     expect(await screen.findByRole("heading", { name: /Jordan Ellis/ })).toBeDefined();
     expect(screen.getByText(/Semester forms/)).toBeDefined();
@@ -144,7 +148,7 @@ describe("DirectoryDashboard team leader popup", () => {
 
   it("keeps the existing modal for everyone else", async () => {
     render(<DirectoryDashboard canViewTeamLeaderForms />);
-    await waitFor(() => expect(api.backendGet).toHaveBeenCalledWith("/api/users/team-leaders"));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/users/team-leaders"));
     fireEvent.keyDown(await row("Sam Rivera"), { key: "Enter" });
     expect(await screen.findByText(/Profile details are coming soon/)).toBeDefined();
     expect(screen.queryByText(/Semester forms/)).toBeNull();
@@ -154,7 +158,7 @@ describe("DirectoryDashboard team leader popup", () => {
     render(<DirectoryDashboard canViewTeamLeaderForms={false} />);
     fireEvent.keyDown(await row("Jordan Ellis"), { key: "Enter" });
     expect(await screen.findByText(/Profile details are coming soon/)).toBeDefined();
-    expect(api.backendGet).not.toHaveBeenCalledWith("/api/users/team-leaders");
-    expect(api.backendPost).not.toHaveBeenCalled();
+    expect(api.get).not.toHaveBeenCalledWith("/api/users/team-leaders");
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

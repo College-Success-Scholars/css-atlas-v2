@@ -1,0 +1,11 @@
+[**CSS Atlas API**](../../../../README.md)
+
+***
+
+[CSS Atlas API](../../../../README.md) / [shared/contracts/session-logs](../README.md) / getStudyCleaned
+
+# Variable: getStudyCleaned
+
+> `const` **getStudyCleaned**: [`Endpoint`](../../../contract/interfaces/Endpoint.md)\<`Struct`\<\{ \}\>, `Struct`\<\{ \}\>, `Struct`\<\{ `startDate`: `optional`\<`NullOr`\<`String`\>\>; `endDate`: `optional`\<`NullOr`\<`String`\>\>; `scholarUids`: `optional`\<`$Array`\<`String`\>\>; `sessionType`: `optional`\<`String`\>; `treatUnclosedEntryAsError`: `optional`\<`Boolean`\>; \}\>, `Struct`\<\{ `byScholarUid`: `$Record`\<`String`, `Struct`\<\{ `cleaned`: `$Array`\<`Struct`\<\{ `ticket`: `StructWithRest`\<`Struct`\<...\>, readonly \[...\]\>; `error`: `optional`\<`Literals`\<...\>\>; `pairedEntryAt`: `optional`\<`String`\>; \}\>\>; `errored`: `$Array`\<`Struct`\<\{ `ticket`: `StructWithRest`\<`Struct`\<...\>, readonly \[...\]\>; `error`: `optional`\<`Literals`\<...\>\>; `pairedEntryAt`: `optional`\<`String`\>; \}\>\>; `scholarName`: `NullOr`\<`String`\>; \}\>\>; `allCleaned`: `$Array`\<`Struct`\<\{ `ticket`: `StructWithRest`\<`Struct`\<\{ `id`: `String`; `created_at`: `String`; `scholar_uid`: `NullOr`\<`String`\>; `scholar_name`: `optional`\<`NullOr`\<...\>\>; `action_type`: `NullOr`\<`String`\>; `session_type`: `optional`\<`NullOr`\<...\>\>; \}\>, readonly \[`$Record`\<`String`, `Unknown`\>\]\>; `error`: `optional`\<`Literals`\<readonly \[`"DOUBLE_EXIT"`, `"DOUBLE_ENTER"`, `"EXIT_BEFORE_ENTER"`, `"EXIT_WITHOUT_ENTER"`, `"ENTRY_WITHOUT_SAME_DAY_EXIT"`\]\>\>; `pairedEntryAt`: `optional`\<`String`\>; \}\>\>; `allErrored`: `$Array`\<`Struct`\<\{ `ticket`: `StructWithRest`\<`Struct`\<\{ `id`: `String`; `created_at`: `String`; `scholar_uid`: `NullOr`\<`String`\>; `scholar_name`: `optional`\<`NullOr`\<...\>\>; `action_type`: `NullOr`\<`String`\>; `session_type`: `optional`\<`NullOr`\<...\>\>; \}\>, readonly \[`$Record`\<`String`, `Unknown`\>\]\>; `error`: `optional`\<`Literals`\<readonly \[`"DOUBLE_EXIT"`, `"DOUBLE_ENTER"`, `"EXIT_BEFORE_ENTER"`, `"EXIT_WITHOUT_ENTER"`, `"ENTRY_WITHOUT_SAME_DAY_EXIT"`\]\>\>; `pairedEntryAt`: `optional`\<`String`\>; \}\>\>; \}\>\>
+
+Defined in: [shared/contracts/session-logs.ts:168](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/shared/contracts/session-logs.ts#L168)

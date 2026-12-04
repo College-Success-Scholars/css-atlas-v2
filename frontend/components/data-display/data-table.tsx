@@ -82,7 +82,7 @@ export interface DataTableFilter<T> {
 }
 
 interface DataTableProps<T> {
-  data: T[];
+  data: ReadonlyArray<T>;
   /** Field key used to generate row keys (e.g. "scholarUid"). */
   rowKeyField: keyof T;
   /** Name column shorthand. Uses header default "Scholar". */
@@ -428,11 +428,3 @@ export function CollapsibleTableSection({
     </Collapsible>
   );
 }
-
-// Re-export old names for backward compatibility during migration
-/** @deprecated Use DataTableColumn */
-export type ScholarDataTableColumn<T> = DataTableColumn<T>;
-/** @deprecated Use DataTableColumnConfig */
-export type ScholarDataTableColumnConfig<T> = DataTableColumnConfig<T>;
-/** @deprecated Use DataTable */
-export const ScholarDataTable = DataTable;

@@ -1,18 +1,9 @@
+import type { TeamLeaderRow } from "@css-atlas/shared/contracts/users";
+
 export type DirectoryView = "flat" | "grouped";
 export type DirectorySort = "asc" | "desc";
 
-export type DirectoryPerson = {
-  id: string;
-  name: string;
-  uid: string | null;
-  cohort: number | null;
-  email: string | null;
-  phoneNumber: string | null;
-  teams: string[];
-  programRole: string | null;
-  /** Team-leader viewers see this; RLS returns false for everyone else. */
-  isMentee: boolean;
-};
+export type { DirectoryPerson } from "@css-atlas/shared/contracts/users";
 
 export type DirectoryFilters = {
   team: string;
@@ -51,14 +42,10 @@ export function directoryMenteePath(
 }
 
 /** A row from GET /api/users/team-leaders, trimmed to what the Directory reads. */
-export type DirectoryTeamLeader = {
-  uid: string;
-  mentee_count: number | null;
-  mentee_uids: string[] | null;
-};
+export type DirectoryTeamLeader = Pick<TeamLeaderRow, "uid" | "mentee_count" | "mentee_uids">;
 
 /** Indexes team leaders by UID; Directory rows carry no team leader flag of their own. */
-export function teamLeadersByUid(rows: DirectoryTeamLeader[]): Map<string, DirectoryTeamLeader> {
+export function teamLeadersByUid(rows: ReadonlyArray<DirectoryTeamLeader>): Map<string, DirectoryTeamLeader> {
   return new Map(rows.map((row) => [row.uid, row]));
 }
 
@@ -70,14 +57,17 @@ export function directoryTeamLeaderFor(
   return uid ? teamLeaders.get(uid) ?? null : null;
 }
 
-export function directoryPath(state: DirectoryState, cursor?: string | null, group?: string, limit?: number) {
-  const params = new URLSearchParams({ view: state.view, sort: state.sort });
-  if (state.search) params.set("search", state.search);
-  if (state.team) params.set("team", state.team);
-  if (state.programRole) params.set("programRole", state.programRole);
-  if (state.cohort) params.set("cohort", state.cohort);
-  if (cursor) params.set("cursor", cursor);
-  if (group) params.set("group", group);
-  if (limit) params.set("limit", String(limit));
-  return `/api/users/directory?${params.toString()}`;
+/** The /api/users/directory query for the current filters, in the shape `callEndpoint` takes. */
+export function directoryQuery(state: DirectoryState, cursor?: string | null, group?: string, limit?: number) {
+  return {
+    view: state.view,
+    sort: state.sort,
+    ...(state.search ? { search: state.search } : {}),
+    ...(state.team ? { team: state.team } : {}),
+    ...(state.programRole ? { programRole: state.programRole } : {}),
+    ...(state.cohort ? { cohort: state.cohort } : {}),
+    ...(cursor ? { cursor } : {}),
+    ...(group ? { group } : {}),
+    ...(limit ? { limit } : {}),
+  };
 }

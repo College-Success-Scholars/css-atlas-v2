@@ -11,7 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { WahfRow, McfRow, WplRow, MenteeRow } from "@/lib/types/supabase"
+import type { WahfRow, McfRow, WplRow } from "@/lib/types/supabase"
+import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
 import {
   findSubmissionForCampusWeek,
   getFormStatusForWeek,
@@ -39,9 +40,9 @@ const WORKDAY_URL = "https://www.myworkday.com/umd/login-saml2.htmld"
 export const FORM_TYPES: FormType[] = ["WAHF", "WPL", "MCF"]
 
 type FormRows = {
-  wahf: WahfRow[]
-  mcf: McfRow[]
-  wpl: WplRow[]
+  wahf: readonly WahfRow[]
+  mcf: readonly McfRow[]
+  wpl: readonly WplRow[]
 }
 
 // ---------------------------------------------------------------------------
@@ -216,10 +217,10 @@ export function FormTabBody({
 }: {
   formType: FormType
   campusWeek: number
-  wahf: WahfRow[]
-  mcf: McfRow[]
-  wpl: WplRow[]
-  mentees: MenteeRow[]
+  wahf: readonly WahfRow[]
+  mcf: readonly McfRow[]
+  wpl: readonly WplRow[]
+  mentees: ReadonlyArray<MenteeRow>
 }) {
   if (formType === "WAHF") {
     const row = findSubmissionForCampusWeek(wahf, campusWeek)
@@ -240,8 +241,8 @@ export function McfWeekPanel({
   notYetDue = false,
 }: {
   campusWeek: number
-  mcf: McfRow[]
-  mentees: MenteeRow[]
+  mcf: readonly McfRow[]
+  mentees: ReadonlyArray<MenteeRow>
   /** "list" shows every mentee as a button with their submission state. */
   picker?: "select" | "list"
   /** The week's deadline hasn't passed, so a missing MCF is not yet late. */
