@@ -12,6 +12,7 @@
  * - Public `/traffic` kiosk check-in (`recordTrafficEntry`) — no auth, schema-validated write
  * - Teams board excuse upsert (`upsertAttendanceExcuseAction`) via backend `BACKEND_URL`
  * - Teams tutoring single-row delete (`deleteTutorReportAction`) via backend `BACKEND_URL`
+ * - Assignments: create/edit/archive (developers) and private check-off (TL+) via backend `BACKEND_URL`
  * - Validate inputs with Effect Schema (via @css-atlas/shared/contract) before writing to Supabase or calling the backend
  * - Revalidate Next.js cache paths after mutations
  *
@@ -32,6 +33,7 @@ import { deleteTutorReport, upsertAttendanceExcuse } from "@/lib/server/data"
 import { DEV_ACTIVE_PROFILE_COOKIE, hasRoleAtLeast } from "@css-atlas/shared/auth"
 import { Schema, scholarId, validate } from "@css-atlas/shared/contract"
 import { upsertExcuse } from "@css-atlas/shared/contracts/attendance"
+import * as assignments from "@css-atlas/shared/contracts/assignments"
 import { createProfile } from "@css-atlas/shared/contracts/auth"
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
@@ -270,4 +272,71 @@ export async function deleteTutorReportAction(id: unknown) {
       error: e instanceof Error ? e.message : "Failed to remove tutoring session",
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Assignments (Personal page)
+// ---------------------------------------------------------------------------
+
+type AssignmentActionResult = { success: true } | { error: string }
+
+/** Runs one assignment call, then refreshes the Personal page and the nav count. */
+async function runAssignmentCall(call: () => Promise<unknown>, fallback: string): Promise<AssignmentActionResult> {
+  try {
+    await call()
+    revalidatePath("/dashboard", "layout")
+    return { success: true }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : fallback }
+  }
+}
+
+function invalid(parsed: { field: string; message: string }): AssignmentActionResult {
+  return { error: `${parsed.field} ${parsed.message}`.trim() }
+}
+
+/** Create an assignment (developers, which includes the Program Coordinator). */
+export async function createAssignmentAction(input: unknown): Promise<AssignmentActionResult> {
+  const parsed = validate(assignments.createAssignment.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  return runAssignmentCall(
+    () => callEndpoint(assignments.createAssignment, { body: parsed.data }),
+    "Failed to create assignment",
+  )
+}
+
+const assignmentIdInput = Schema.Struct({ id: assignments.assignmentId })
+
+/** Replace an assignment's fields. */
+export async function updateAssignmentAction(id: unknown, input: unknown): Promise<AssignmentActionResult> {
+  const parsedId = validate(assignmentIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  const parsed = validate(assignments.updateAssignment.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  return runAssignmentCall(
+    () => callEndpoint(assignments.updateAssignment, { params: parsedId.data, body: parsed.data }),
+    "Failed to save assignment",
+  )
+}
+
+/** Hide an assignment from everyone. */
+export async function archiveAssignmentAction(id: unknown): Promise<AssignmentActionResult> {
+  const parsedId = validate(assignmentIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  return runAssignmentCall(
+    () => callEndpoint(assignments.archiveAssignment, { params: parsedId.data }),
+    "Failed to archive assignment",
+  )
+}
+
+/** Check an assignment off, or uncheck it, for the signed-in team leader only. */
+export async function setAssignmentCompletionAction(id: unknown, completed: unknown): Promise<AssignmentActionResult> {
+  const parsedId = validate(assignmentIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  const parsed = validate(assignments.setAssignmentCompletion.body, { completed })
+  if (!parsed.ok) return invalid(parsed)
+  return runAssignmentCall(
+    () => callEndpoint(assignments.setAssignmentCompletion, { params: parsedId.data, body: parsed.data }),
+    "Failed to update assignment",
+  )
 }
