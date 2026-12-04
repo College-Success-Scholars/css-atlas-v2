@@ -4,7 +4,8 @@
  *
  * Main dashboard page (/dashboard).
  * Renders the role-appropriate dashboard via resolveUserRole(): scholar,
- * team-leader/developer, or default.
+ * team-leader/developer, or default. Scholars and team leaders get the first
+ * few "Coming up" items (calendar events; team leaders also see assignments).
  *
  * ## What belongs here
  * - Role detection and dashboard variant selection
@@ -16,9 +17,14 @@
 import { TeamLeaderDashboard } from "@/components/dashboard/roles/team-leader-dashboard";
 import { ScholarDashboard } from "@/components/dashboard/roles/scholar-dashboard";
 import { DefaultDashboard } from "@/components/dashboard/roles/default-dashboard";
+import { loadComingUp } from "@/components/events/load-coming-up";
 import { getRecentFormSubmissions } from "@/lib/server/data";
 import { getCurrentUser } from "@/lib/server/queries";
 import { canAccessMenteeMonitoring, resolveUserRole } from "@/lib/auth";
+
+/** The home page shows the first few items within the next two weeks; "See all" has the rest. */
+const HOME_DAYS = 14;
+const HOME_ITEMS = 4;
 
 export default async function Page() {
   const me = await getCurrentUser();
@@ -32,17 +38,23 @@ export default async function Page() {
   const role = resolveUserRole(profile);
 
   if (role === "scholar") {
-    const entries = await getRecentFormSubmissions({
-      profile: me?.profile as { student_id?: string | null } | null,
-    });
-    return <ScholarDashboard me={me} entries={entries} />;
+    const [entries, comingUp] = await Promise.all([
+      getRecentFormSubmissions({
+        profile: me?.profile as { student_id?: string | null } | null,
+      }),
+      loadComingUp({ days: HOME_DAYS, includeAssignments: false }),
+    ]);
+    return <ScholarDashboard me={me} entries={entries} comingUp={comingUp.items.slice(0, HOME_ITEMS)} />;
   }
 
   if (role === "team-leader" || role === "developer") {
+    const { items, assignments } = await loadComingUp({ days: HOME_DAYS, includeAssignments: true });
     return (
       <TeamLeaderDashboard
         firstName={profile?.first_name}
         showMentees={canAccessMenteeMonitoring(profile)}
+        openAssignmentCount={assignments.filter((assignment) => assignment.assigned_to_me && !assignment.completed).length}
+        comingUp={items.slice(0, HOME_ITEMS)}
       />
     );
   }
