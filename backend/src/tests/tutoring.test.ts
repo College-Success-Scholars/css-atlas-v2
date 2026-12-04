@@ -66,6 +66,8 @@ vi.mock("../supabase/client.js", () => {
       eq: (column: string, value: unknown) => (filters.push((row) => row[column] === value), builder),
       in: (column: string, values: unknown[]) => (filters.push((row) => values.includes(row[column])), builder),
       is: (column: string, value: unknown) => (filters.push((row) => (row[column] ?? null) === value), builder),
+      overlaps: (column: string, values: unknown[]) =>
+        (filters.push((row) => ((row[column] as unknown[] | null) ?? []).some((value) => values.includes(value))), builder),
       gte: (column: string, value: string) => (filters.push((row) => String(row[column]) >= value), builder),
       lte: (column: string, value: string) => (filters.push((row) => String(row[column]) <= value), builder),
       then: (resolve: (value: unknown) => unknown) => resolve(execute()),
@@ -80,8 +82,10 @@ import {
   archiveSession,
   createSession,
   createTutor,
+  createTutorProfile,
   getMine,
   getOverview,
+  getTutorInvite,
   putMine,
 } from "../services/tutoring.service.js";
 
@@ -120,6 +124,14 @@ const scholarTwo = callerWith({ student_id: "s2", id: "scholar-2" });
 const janeCaller = callerWith({ emails: ["Jane.Doe@umd.edu"], id: "jane" });
 const samCaller = callerWith({ emails: ["sam@umd.edu"], id: "sam" });
 
+/** A signed-in user who has no profile yet, signing in with `email`. */
+const newUser = (email: string | null, id = "new-user"): Caller => ({
+  ...callerWith({ id }),
+  email,
+  profile: null,
+  realProfile: null,
+});
+
 const run = <A, E>(effect: Effect.Effect<A, E, CurrentCaller>, caller: Caller) =>
   Effect.runPromiseExit(Effect.provideService(effect, CurrentCaller, caller));
 
@@ -144,6 +156,7 @@ beforeEach(() => {
       { id: "jane", first_name: "Jane", last_name: "Doe", email: "jane.doe@umd.edu", courses: ["MATH140", "MATH141"], active: true },
       { id: "sam", first_name: "Sam", last_name: "Roe", email: "sam@umd.edu", courses: ["CHEM131"], active: true },
     ],
+    profiles: [],
     user_roster: [
       { uid: "s1", first_name: "Ada", last_name: "Lovelace", email: "ada@terpmail.umd.edu" },
       { uid: "s2", first_name: "Bo", last_name: "Peep", email: "bo@terpmail.umd.edu" },
@@ -291,5 +304,64 @@ describe("my courses and availability", () => {
   it("shows each person only the slots they are part of", async () => {
     expect(succeeded(await run(getMine(), scholarTwo)).sessions).toEqual([]);
     expect(succeeded(await run(getMine(), samCaller)).sessions).toEqual([]);
+  });
+});
+
+describe("tutor sign-up profile", () => {
+  const confirmed = { first_name: "Jane", last_name: "D." };
+
+  it("creates a Tutor profile for a matching email, ignoring case", async () => {
+    const result = succeeded(await run(createTutorProfile(confirmed), newUser("Jane.Doe@umd.edu", "jane-auth")));
+    expect(result).toEqual(confirmed);
+    expect(table("profiles")).toEqual([
+      expect.objectContaining({
+        id: "jane-auth",
+        first_name: "Jane",
+        last_name: "D.",
+        program_role: "Tutor",
+        app_role: null,
+        emails: ["jane.doe@umd.edu"],
+        student_id: null,
+        cohort: null,
+      }),
+    ]);
+  });
+
+  it("lets the new profile use the tutoring page as a tutor", async () => {
+    succeeded(await run(createTutorProfile(confirmed), newUser("jane.doe@umd.edu", "jane-auth")));
+    const created = table("profiles")[0]!;
+    const mine = succeeded(await run(getMine(), callerWith(created)));
+    expect(mine.role).toBe("tutor");
+    expect(mine.courses).toEqual(["MATH140", "MATH141"]);
+  });
+
+  it("refuses an email that is not a tutor's, an inactive tutor, and a missing email, without writing", async () => {
+    table("tutors")[1]!.active = false;
+    for (const email of ["stranger@umd.edu", "sam@umd.edu", null]) {
+      expect(failureTag(await run(createTutorProfile(confirmed), newUser(email)))).toBe("ForbiddenError");
+    }
+    expect(table("profiles")).toHaveLength(0);
+  });
+
+  it("refuses a caller who already has a profile", async () => {
+    expect(failureTag(await run(createTutorProfile(confirmed), janeCaller))).toBe("ConflictError");
+    expect(failureTag(await run(createTutorProfile(confirmed), scholarOne))).toBe("ConflictError");
+    expect(table("profiles")).toHaveLength(0);
+  });
+
+  it("offers the tutor form only for an active tutor's email", async () => {
+    expect(succeeded(await run(getTutorInvite(), newUser("JANE.DOE@umd.edu")))).toEqual({ tutor: { first_name: "Jane", last_name: "Doe" } });
+    expect(succeeded(await run(getTutorInvite(), newUser("ada@terpmail.umd.edu")))).toEqual({ tutor: null });
+    table("tutors")[0]!.active = false;
+    expect(succeeded(await run(getTutorInvite(), newUser("jane.doe@umd.edu")))).toEqual({ tutor: null });
+  });
+
+  it("shows the coordinator who has signed up", async () => {
+    table("profiles").push({ id: "sam-auth", emails: ["sam@umd.edu"] });
+    const tutors = succeeded(await run(getOverview(), manager)).tutors;
+    expect(tutors.map((tutor) => [tutor.email, tutor.signed_up])).toEqual([
+      ["jane.doe@umd.edu", false],
+      ["sam@umd.edu", true],
+    ]);
   });
 });
