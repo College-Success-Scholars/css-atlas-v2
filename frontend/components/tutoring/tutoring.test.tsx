@@ -1,67 +1,19 @@
 // @vitest-environment jsdom
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import type { Occurrence, TimeBlock, TutoringOverview } from "@css-atlas/shared/contracts/tutoring"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import type { MyTutoring, TimeBlock } from "@css-atlas/shared/contracts/tutoring"
 
 vi.mock("@/lib/server/actions", () => ({}))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock("sonner", () => ({ toast }))
 
 import { AvailabilityEditor } from "./availability-editor"
-import { TodaySection } from "./today-section"
-
-const occurrence = (overrides: Partial<Occurrence>): Occurrence => ({
-  session_id: "s1",
-  date: "2026-12-04",
-  start_time: "14:00",
-  end_time: "15:00",
-  location: "MMH 1101",
-  tutor_name: "Jane Doe",
-  courses: ["MATH140", "MATH141"],
-  status: "scheduled",
-  cancel_reason: null,
-  expected_count: 2,
-  ...overrides,
-})
-
-const today = (occurrences: Occurrence[], announcement = "Tutoring today (Fri Dec 4)"): TutoringOverview["today"] => ({
-  date: "2026-12-04",
-  occurrences,
-  announcement,
-})
+import { MyTutoringView } from "./my-tutoring"
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
-})
-
-describe("TodaySection", () => {
-  it("lists today's sessions with tutor, time, courses, location and expected count", () => {
-    render(<TodaySection today={today([occurrence({}), occurrence({ session_id: "s2", start_time: "16:00", end_time: "17:00", tutor_name: "Sam Roe", expected_count: 0, status: "cancelled", cancel_reason: "Sick" })])} />)
-    expect(screen.getByText("2:00–3:00 PM")).toBeTruthy()
-    expect(screen.getByText("Jane Doe")).toBeTruthy()
-    expect(screen.getByText(/MATH140, MATH141 · MMH 1101 · 2 expected/)).toBeTruthy()
-    expect(screen.getByText("Cancelled")).toBeTruthy()
-    expect(screen.getByText(/0 expected · Sick/)).toBeTruthy()
-  })
-
-  it("copies the announcement text", async () => {
-    const writeText = vi.fn(async () => undefined)
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
-    const announcement = "Tutoring today (Fri Dec 4)\n• 2:00–3:00 PM — Jane Doe (MATH140) — MMH 1101"
-    render(<TodaySection today={today([occurrence({})], announcement)} />)
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Copy announcement/ }))
-    })
-    expect(writeText).toHaveBeenCalledWith(announcement)
-    expect(toast.success).toHaveBeenCalled()
-  })
-
-  it("says so when nothing is on today", () => {
-    render(<TodaySection today={today([])} />)
-    expect(screen.getByText("No tutoring sessions today.")).toBeTruthy()
-  })
 })
 
 describe("AvailabilityEditor", () => {
@@ -102,5 +54,36 @@ describe("AvailabilityEditor", () => {
     expect(blocks()).toHaveLength(1)
     fireEvent.click(screen.getByRole("button", { name: /Remove Monday/ }))
     expect(blocks()).toEqual([])
+  })
+})
+
+describe("MyTutoringView sessions", () => {
+  const mine = (role: "tutor" | "scholar", scholars: string[]): MyTutoring => ({
+    role,
+    semester: { id: 7, name: "Fall 2026", start_date: "2026-08-31", end_date: "2026-12-18" },
+    courses: ["MATH140"],
+    availability: [],
+    sessions: [
+      { id: "s1", weekday: 5, start_time: "14:00", end_time: "15:00", tutor_name: "Jane Doe", courses: ["MATH140", "MATH141"], scholars },
+    ],
+  })
+
+  it("shows a scholar the weekday, time, tutor and the tutor's courses", () => {
+    render(<MyTutoringView mine={mine("scholar", [])} />)
+    const section = within(screen.getByRole("region", { name: "My sessions" }))
+    expect(section.getByText("Fridays · 2:00–3:00 PM")).toBeTruthy()
+    expect(section.getByText("Tutor: Jane Doe")).toBeTruthy()
+    expect(section.getByText("Courses: MATH140, MATH141")).toBeTruthy()
+  })
+
+  it("shows a tutor the expected scholars", () => {
+    render(<MyTutoringView mine={mine("tutor", ["Ada Lovelace", "Bo Peep"])} />)
+    expect(screen.getByText("Expected: Ada Lovelace, Bo Peep")).toBeTruthy()
+    expect(screen.queryByText(/Tutor: /)).toBeNull()
+  })
+
+  it("says so when the caller has no weekly sessions", () => {
+    render(<MyTutoringView mine={{ ...mine("tutor", []), sessions: [] }} />)
+    expect(screen.getByText("You have no weekly sessions yet.")).toBeTruthy()
   })
 })

@@ -4,8 +4,8 @@
  * @file sessions-section.tsx
  * @module frontend/components/tutoring
  *
- * Sessions: each recurring or one-off session with its expected scholars,
- * per-date cancel for the next two weeks, and archive.
+ * Sessions: each weekly session with its expected scholars (add and remove)
+ * and archive.
  */
 import { useTransition } from "react"
 import { Plus, X } from "lucide-react"
@@ -14,8 +14,8 @@ import type { SessionSummary } from "@css-atlas/shared/contracts/tutoring"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { archiveSessionAction, setCancellationAction, setSessionScholarAction } from "@/lib/server/actions"
-import { formatDay, formatRange, weekdayLabel } from "./format"
+import { archiveSessionAction, setSessionScholarAction } from "@/lib/server/actions"
+import { formatRange, weekdayLabel } from "./format"
 
 export function SessionsSection({
   sessions,
@@ -60,11 +60,11 @@ export function SessionsSection({
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-0.5">
                     <p className="font-medium">
-                      {s.weekday !== null ? `${weekdayLabel(s.weekday)}s` : formatDay(s.one_off_date ?? "")}{" "}
+                      {weekdayLabel(s.weekday)}s{" "}
                       {formatRange(s.start_time, s.end_time)}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {s.tutor_name} · {s.courses.join(", ")} · {s.location}
+                      {s.tutor_name} · {s.courses.join(", ")}
                     </p>
                   </div>
                   {canManage ? (
@@ -111,41 +111,6 @@ export function SessionsSection({
                     </ul>
                   )}
                 </div>
-
-                {s.upcoming.length > 0 ? (
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-muted-foreground">Next two weeks</p>
-                    <ul className="space-y-1.5">
-                      {s.upcoming.map((o) => {
-                        const cancelled = o.status === "cancelled"
-                        return (
-                          <li key={o.date} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span className={cancelled ? "text-muted-foreground line-through" : undefined}>
-                              {formatDay(o.date)} · {o.expected_count} expected
-                            </span>
-                            {canManage ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="cursor-pointer"
-                                disabled={pending}
-                                aria-label={`${cancelled ? "Restore" : "Cancel"} ${formatDay(o.date)} for ${s.tutor_name}`}
-                                onClick={() =>
-                                  run(() => setCancellationAction(s.id, o.date, !cancelled), "Couldn't update")
-                                }
-                              >
-                                {cancelled ? "Restore" : "Cancel date"}
-                              </Button>
-                            ) : cancelled ? (
-                              <Badge variant="destructive">Cancelled</Badge>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ) : null}
               </CardContent>
             </Card>
           ))}

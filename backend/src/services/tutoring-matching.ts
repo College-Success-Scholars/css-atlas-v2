@@ -29,7 +29,6 @@ export interface MatchSession {
   weekday: number;
   start_time: string;
   end_time: string;
-  location: string;
 }
 
 export interface MatchScholar {
@@ -125,7 +124,6 @@ function matchScholar(
           weekday: session.weekday,
           start_time: session.start_time,
           end_time: session.end_time,
-          location: session.location,
           courses: cover.courses,
           match: cover.match,
           already_on: scholar.sessionIds.has(session.id),

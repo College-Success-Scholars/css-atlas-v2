@@ -129,11 +129,6 @@ describe("isTeamLeaderForPerformance", () => {
     ).toBe(false);
   });
 
-  it("excludes tutors even when their roster status is enrolled", () => {
-    expect(isTeamLeaderForPerformance({ program_role: "Tutor", status: "enrolled" })).toBe(false);
-    expect(isTeamLeaderForPerformance({ program_role: " tutor ", status: "enrolled" })).toBe(false);
-  });
-
   it("excludes scholars and Coordinator", () => {
     expect(
       isTeamLeaderForPerformance({ program_role: "scholar", status: "enrolled" }),

@@ -78,15 +78,11 @@ vi.mock("../supabase/client.js", () => {
 import {
   addSessionScholar,
   archiveSession,
-  cancelOccurrence,
   createSession,
   createTutor,
   getMine,
   getOverview,
-  markAbsent,
-  markComing,
   putMine,
-  uncancelOccurrence,
 } from "../services/tutoring.service.js";
 
 const profile = (overrides: Record<string, unknown>) => ({
@@ -154,11 +150,9 @@ beforeEach(() => {
     ],
     tutoring_sessions: [
       // Weekly Friday 2-3 PM with Jane.
-      { id: "fri", semester_id: 7, tutor_id: "jane", weekday: 5, one_off_date: null, start_time: "14:00:00", end_time: "15:00:00", location: "MMH 1101", archived_at: null },
+      { id: "fri", semester_id: 7, tutor_id: "jane", weekday: 5, start_time: "14:00:00", end_time: "15:00:00", archived_at: null },
     ],
     tutoring_session_scholars: [{ session_id: "fri", scholar_uid: "s1" }],
-    tutoring_cancellations: [],
-    tutoring_absences: [],
     tutoring_needs: [{ scholar_uid: "s1", semester_id: 7, courses: ["MATH140"] }],
     tutoring_availability: [
       { id: "a1", semester_id: 7, scholar_uid: "s1", tutor_id: null, weekday: 5, start_time: "13:00:00", end_time: "16:00:00" },
@@ -182,99 +176,42 @@ describe("overview access", () => {
 });
 
 describe("overview content", () => {
-  it("lists today's sessions, the announcement, matches and uncovered courses", async () => {
+  it("lists matches, uncovered courses and the weekly sessions with their scholars", async () => {
     table("tutoring_needs").push({ scholar_uid: "s2", semester_id: 7, courses: ["PHYS161"] });
     const overview = succeeded(await run(getOverview(), manager));
 
-    expect(overview.today.date).toBe("2026-12-04");
-    expect(overview.today.occurrences.map((o) => [o.tutor_name, o.start_time, o.status, o.expected_count])).toEqual([
-      ["Jane Doe", "14:00", "scheduled", 1],
-    ]);
-    expect(overview.today.announcement).toBe(
-      "Tutoring today (Fri Dec 4)\n• 2:00–3:00 PM — Jane Doe (MATH140, MATH141) — MMH 1101",
-    );
     expect(overview.matches[0]?.name).toBe("Ada Lovelace");
     expect(overview.matches[0]?.sessions[0]).toMatchObject({ session_id: "fri", already_on: true });
     expect(overview.coverage[0]).toEqual({ course: "PHYS161", scholars_needing: 1, tutors_exact: 0, tutors_department: 0 });
-    expect(overview.sessions[0]?.upcoming.map((o) => o.date)).toEqual(["2026-12-04", "2026-12-11"]);
-  });
-
-  it("drops a cancelled session from the announcement but still lists it", async () => {
-    succeeded(await run(cancelOccurrence("fri", "2026-12-04", "Sick"), janeCaller));
-    const overview = succeeded(await run(getOverview(), manager));
-    expect(overview.today.occurrences[0]).toMatchObject({ status: "cancelled", cancel_reason: "Sick" });
-    expect(overview.today.announcement).toBe("No tutoring today (Fri Dec 4)");
-  });
-});
-
-describe("cancelling a date", () => {
-  it("lets the session's tutor and a manager cancel, and is safe to repeat", async () => {
-    succeeded(await run(cancelOccurrence("fri", "2026-12-11", null), janeCaller));
-    succeeded(await run(cancelOccurrence("fri", "2026-12-11", null), manager));
-    expect(table("tutoring_cancellations")).toHaveLength(1);
-    expect(table("tutoring_cancellations")[0]).toMatchObject({ session_id: "fri", date: "2026-12-11", cancelled_by: "emmanuel" });
-  });
-
-  it("refuses another tutor, a scholar and a team leader, without writing", async () => {
-    for (const caller of [samCaller, scholarOne, viewer]) {
-      expect(failureTag(await run(cancelOccurrence("fri", "2026-12-11", null), caller))).toBe("ForbiddenError");
-    }
-    expect(table("tutoring_cancellations")).toHaveLength(0);
-  });
-
-  it("un-cancels, and rejects a date the session does not meet", async () => {
-    succeeded(await run(cancelOccurrence("fri", "2026-12-11", null), janeCaller));
-    succeeded(await run(uncancelOccurrence("fri", "2026-12-11"), janeCaller));
-    expect(table("tutoring_cancellations")).toHaveLength(0);
-    expect(failureTag(await run(cancelOccurrence("fri", "2026-12-12", null), janeCaller))).toBe("ValidationError");
-    expect(failureTag(await run(cancelOccurrence("fri", "2027-01-08", null), janeCaller))).toBe("ValidationError");
-  });
-
-  it("answers not found for an archived session", async () => {
-    succeeded(await run(archiveSession("fri"), manager));
-    expect(failureTag(await run(cancelOccurrence("fri", "2026-12-11", null), manager))).toBe("NotFoundError");
-  });
-});
-
-describe("a scholar saying not coming", () => {
-  it("works only on a session they are expected on", async () => {
-    expect(failureTag(await run(markAbsent("fri", "2026-12-11"), scholarTwo))).toBe("ForbiddenError");
-    expect(failureTag(await run(markAbsent("fri", "2026-12-11"), janeCaller))).toBe("ForbiddenError");
-    expect(table("tutoring_absences")).toHaveLength(0);
-
-    succeeded(await run(markAbsent("fri", "2026-12-11"), scholarOne));
-    succeeded(await run(markAbsent("fri", "2026-12-11"), scholarOne));
-    expect(table("tutoring_absences")).toEqual([{ session_id: "fri", date: "2026-12-11", scholar_uid: "s1" }]);
-  });
-
-  it("shows up in my upcoming list, lowers the expected count, and can be undone", async () => {
-    succeeded(await run(markAbsent("fri", "2026-12-11"), scholarOne));
-    const mine = succeeded(await run(getMine(), scholarOne));
-    expect(mine.upcoming.map((o) => [o.date, o.not_coming, o.expected_count])).toEqual([
-      ["2026-12-04", false, 1],
-      ["2026-12-11", true, 0],
+    expect(overview.sessions).toEqual([
+      {
+        id: "fri",
+        tutor_id: "jane",
+        tutor_name: "Jane Doe",
+        courses: ["MATH140", "MATH141"],
+        weekday: 5,
+        start_time: "14:00",
+        end_time: "15:00",
+        scholars: [{ uid: "s1", name: "Ada Lovelace" }],
+      },
     ]);
-    succeeded(await run(markComing("fri", "2026-12-11"), scholarOne));
-    expect(table("tutoring_absences")).toHaveLength(0);
+  });
+
+  it("leaves an archived session out", async () => {
+    succeeded(await run(archiveSession("fri"), manager));
+    expect(succeeded(await run(getOverview(), manager)).sessions).toEqual([]);
   });
 });
 
 describe("adding a tutor", () => {
   const input = { first_name: "New", last_name: "Tutor", email: "new@umd.edu", courses: ["PHYS161"] };
 
-  it("creates the tutor and one roster row so they can sign in", async () => {
+  it("creates the tutor and leaves the scholar roster alone", async () => {
+    const rosterBefore = table("user_roster").length;
     const tutor = succeeded(await run(createTutor(input), manager));
     expect(tutor).toMatchObject({ email: "new@umd.edu", courses: ["PHYS161"], active: true });
-    const added = table("user_roster").filter((row) => row.email === "new@umd.edu");
-    expect(added).toEqual([
-      { first_name: "New", last_name: "Tutor", email: "new@umd.edu", program_role: "Tutor", status: "tutor", app_role: null },
-    ]);
-  });
-
-  it("skips the roster insert when the email already has a roster row", async () => {
-    table("user_roster").push({ uid: "u9", email: "new@umd.edu", first_name: "New", last_name: "Tutor" });
-    succeeded(await run(createTutor(input), manager));
-    expect(table("user_roster").filter((row) => row.email === "new@umd.edu")).toHaveLength(1);
+    expect(table("tutors").some((row) => row.email === "new@umd.edu")).toBe(true);
+    expect(table("user_roster")).toHaveLength(rosterBefore);
   });
 
   it("refuses non-managers and a repeated email", async () => {
@@ -285,17 +222,14 @@ describe("adding a tutor", () => {
 });
 
 describe("sessions and scholars", () => {
-  const weekly = { tutor_id: "sam", weekday: 2, one_off_date: null, start_time: "16:00", end_time: "17:00", location: "MMH 1102" };
+  const weekly = { tutor_id: "sam", weekday: 2, start_time: "16:00", end_time: "17:00" };
 
-  it("creates a weekly session and a one-off in the semester, recording who created it", async () => {
+  it("creates a weekly session in the active semester, recording who created it", async () => {
     const { id } = succeeded(await run(createSession(weekly), manager));
-    expect(table("tutoring_sessions").find((row) => row.id === id)).toMatchObject({ semester_id: 7, created_by: "emmanuel" });
-    succeeded(await run(createSession({ ...weekly, weekday: null, one_off_date: "2026-12-08" }), manager));
+    expect(table("tutoring_sessions").find((row) => row.id === id)).toMatchObject({ semester_id: 7, weekday: 2, created_by: "emmanuel" });
   });
 
-  it("rejects a one-off outside the semester and an inactive tutor, and refuses non-managers", async () => {
-    const outside = { ...weekly, weekday: null, one_off_date: "2027-02-01" };
-    expect(failureTag(await run(createSession(outside), manager))).toBe("ValidationError");
+  it("rejects an inactive tutor and refuses non-managers", async () => {
     table("tutors")[1]!.active = false;
     expect(failureTag(await run(createSession(weekly), manager))).toBe("ValidationError");
     expect(failureTag(await run(createSession(weekly), janeCaller))).toBe("ForbiddenError");
@@ -344,10 +278,18 @@ describe("my courses and availability", () => {
     expect(failureTag(await run(getMine(), nobody))).toBe("ForbiddenError");
   });
 
-  it("shows a tutor their own sessions only", async () => {
-    const jane = succeeded(await run(getMine(), janeCaller));
-    const sam = succeeded(await run(getMine(), samCaller));
-    expect(jane.upcoming.map((o) => o.session_id)).toEqual(["fri", "fri"]);
-    expect(sam.upcoming).toEqual([]);
+  it("lists a scholar's weekly slots without other scholars, and a tutor's with their expected scholars", async () => {
+    succeeded(await run(addSessionScholar("fri", "s2"), manager));
+    const scholar = succeeded(await run(getMine(), scholarOne));
+    expect(scholar.sessions).toEqual([
+      { id: "fri", weekday: 5, start_time: "14:00", end_time: "15:00", tutor_name: "Jane Doe", courses: ["MATH140", "MATH141"], scholars: [] },
+    ]);
+    const tutor = succeeded(await run(getMine(), janeCaller));
+    expect(tutor.sessions.map((session) => session.scholars)).toEqual([["Ada Lovelace", "Bo Peep"]]);
+  });
+
+  it("shows each person only the slots they are part of", async () => {
+    expect(succeeded(await run(getMine(), scholarTwo)).sessions).toEqual([]);
+    expect(succeeded(await run(getMine(), samCaller)).sessions).toEqual([]);
   });
 });

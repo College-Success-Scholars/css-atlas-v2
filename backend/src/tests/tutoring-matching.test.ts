@@ -9,15 +9,7 @@ import {
   type MatchSession,
   type MatchTutor,
 } from "../services/tutoring-matching.js";
-import {
-  buildAnnouncement,
-  occurrenceDates,
-  occurrencesBetween,
-  occurrenceKey,
-  type OccurrenceContext,
-  type OccurrenceSession,
-} from "../services/tutoring-occurrences.js";
-import { formatTimeRange, isoWeekday } from "../services/tutoring-time.js";
+import { formatTimeRange } from "../services/tutoring-time.js";
 
 const block = (weekday: number, start_time: string, end_time: string) => ({ weekday, start_time, end_time });
 
@@ -71,10 +63,10 @@ describe("overlapWindows", () => {
 
 describe("buildMatches", () => {
   const sessions: MatchSession[] = [
-    { id: "fits", tutorId: "t1", weekday: 2, start_time: "16:00", end_time: "17:00", location: "MMH 1101" },
-    { id: "sticks-out", tutorId: "t1", weekday: 2, start_time: "18:30", end_time: "19:30", location: "MMH 1101" },
-    { id: "wrong-day", tutorId: "t1", weekday: 4, start_time: "16:00", end_time: "17:00", location: "MMH 1101" },
-    { id: "dept", tutorId: "t2", weekday: 2, start_time: "17:00", end_time: "18:00", location: "MMH 1102" },
+    { id: "fits", tutorId: "t1", weekday: 2, start_time: "16:00", end_time: "17:00" },
+    { id: "sticks-out", tutorId: "t1", weekday: 2, start_time: "18:30", end_time: "19:30" },
+    { id: "wrong-day", tutorId: "t1", weekday: 4, start_time: "16:00", end_time: "17:00" },
+    { id: "dept", tutorId: "t2", weekday: 2, start_time: "17:00", end_time: "18:00" },
   ];
   const tutors = [
     tutor("t1", "Jane Doe", ["MATH140"]),
@@ -136,74 +128,7 @@ describe("buildCoverage", () => {
   });
 });
 
-describe("occurrences", () => {
-  const semester = { start_date: "2026-08-31", end_date: "2026-12-18" };
-  const weekly: OccurrenceSession = {
-    id: "w",
-    tutor_id: "t1",
-    weekday: 5,
-    one_off_date: null,
-    start_time: "14:00",
-    end_time: "15:00",
-    location: "MMH 1101",
-  };
-  const oneOff: OccurrenceSession = { ...weekly, id: "o", weekday: null, one_off_date: "2026-12-08", start_time: "10:00", end_time: "11:00" };
-  const context: OccurrenceContext = {
-    tutors: new Map([["t1", { name: "Jane Doe", courses: ["MATH140", "MATH141"] }]]),
-    scholarsBySession: new Map([["w", ["s1", "s2"]]]),
-    cancellations: new Map([[occurrenceKey("w", "2026-12-11"), "Sick"]]),
-    absences: new Map([[occurrenceKey("w", "2026-12-05"), new Set(["s1"])]]),
-  };
-
-  it("derives weekday and ISO weekdays", () => {
-    expect(isoWeekday("2026-12-05")).toBe(6);
-    expect(isoWeekday("2026-12-06")).toBe(7);
-    expect(isoWeekday("2026-12-07")).toBe(1);
-  });
-
-  it("repeats a weekly session on its weekday within the semester and puts a one-off on its date", () => {
-    expect(occurrenceDates(weekly, semester, "2026-12-01", "2026-12-31")).toEqual(["2026-12-04", "2026-12-11", "2026-12-18"]);
-    expect(occurrenceDates(oneOff, semester, "2026-12-01", "2026-12-31")).toEqual(["2026-12-08"]);
-    expect(occurrenceDates(oneOff, semester, "2026-12-09", "2026-12-31")).toEqual([]);
-  });
-
-  it("marks cancelled dates and subtracts absences from the expected count", () => {
-    const found = occurrencesBetween([weekly], semester, "2026-12-04", "2026-12-11", context);
-    expect(found.map((o) => [o.date, o.status, o.cancel_reason, o.expected_count])).toEqual([
-      ["2026-12-04", "scheduled", null, 2],
-      ["2026-12-11", "cancelled", "Sick", 2],
-    ]);
-    const absent = occurrencesBetween([{ ...weekly, weekday: 6 }], semester, "2026-12-05", "2026-12-05", context);
-    expect(absent[0]?.expected_count).toBe(1);
-  });
-
-  it("keeps a session with nobody expected", () => {
-    const empty = occurrencesBetween([{ ...weekly, id: "e" }], semester, "2026-12-04", "2026-12-04", context);
-    expect(empty[0]?.expected_count).toBe(0);
-    expect(empty[0]?.status).toBe("scheduled");
-  });
-
-  it("writes the announcement without cancelled sessions, in time order", () => {
-    const sessions = [
-      weekly,
-      { ...weekly, id: "late", start_time: "16:00", end_time: "17:00", location: "MMH 1102" },
-      { ...weekly, id: "gone", start_time: "11:30", end_time: "12:30" },
-    ];
-    const withCancel: OccurrenceContext = { ...context, cancellations: new Map([[occurrenceKey("gone", "2026-12-04"), null]]) };
-    const today = occurrencesBetween(sessions, semester, "2026-12-04", "2026-12-04", withCancel);
-    expect(buildAnnouncement("2026-12-04", today)).toBe(
-      [
-        "Tutoring today (Fri Dec 4)",
-        "• 2:00–3:00 PM — Jane Doe (MATH140, MATH141) — MMH 1101",
-        "• 4:00–5:00 PM — Jane Doe (MATH140, MATH141) — MMH 1102",
-      ].join("\n"),
-    );
-  });
-
-  it("says so when nothing is on", () => {
-    expect(buildAnnouncement("2026-12-05", [])).toBe("No tutoring today (Sat Dec 5)");
-  });
-
+describe("formatTimeRange", () => {
   it("formats ranges across noon", () => {
     expect(formatTimeRange("11:30", "12:30")).toBe("11:30 AM–12:30 PM");
     expect(formatTimeRange("09:00", "10:30")).toBe("9:00–10:30 AM");
