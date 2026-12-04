@@ -4,8 +4,8 @@
  * @file tutoring-manager.tsx
  * @module frontend/components/tutoring
  *
- * The coordinator view, in the order the coordinator works: Today, Needs &
- * matches, Sessions, Tutors, Coverage. Team leaders see the same sections
+ * The coordinator view, in the order the coordinator works: Needs & matches,
+ * Sessions, Tutors, Coverage. Team leaders see the same sections
  * without action buttons (`can_manage` is false).
  */
 import { useState } from "react"
@@ -14,7 +14,6 @@ import { CoverageSection } from "./coverage-section"
 import { MatchesSection } from "./matches-section"
 import { SessionDialog, type SessionDraft } from "./session-dialog"
 import { SessionsSection } from "./sessions-section"
-import { TodaySection } from "./today-section"
 import { TutorsSection } from "./tutors-section"
 
 export function TutoringManager({ overview }: { overview: TutoringOverview }) {
@@ -28,7 +27,6 @@ export function TutoringManager({ overview }: { overview: TutoringOverview }) {
 
   return (
     <div className="space-y-8">
-      <TodaySection today={overview.today} />
       <MatchesSection matches={overview.matches} canManage={overview.can_manage} onCreateSession={openSession} />
       <SessionsSection sessions={overview.sessions} canManage={overview.can_manage} onNewSession={() => openSession({})} />
       <TutorsSection tutors={overview.tutors} canManage={overview.can_manage} />

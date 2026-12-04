@@ -3,7 +3,7 @@
  * @module backend/services
  *
  * Tutoring: match paid tutors to scholars by course and time, run recurring
- * weekly group sessions, and cancel single dates. Contract:
+ * weekly group sessions held in MMH. Contract:
  * @css-atlas/shared/contracts/tutoring. Table notes live in the
  * 20261205120000_tutoring migration.
  *
@@ -13,19 +13,18 @@
  *
  * ## Responsibilities
  * - Resolve the caller as manager, viewer, tutor or scholar
- * - Build the coordinator overview (today, matches, coverage, sessions, tutors)
+ * - Build the coordinator overview (matches, coverage, sessions, tutors)
  * - Let a tutor or scholar read and replace their own courses and availability
- * - Add tutors (with a roster row so they can sign in), create and archive sessions,
- *   add and remove expected scholars
- * - Cancel a date (tutor or manager) and mark one scholar absent for a date
+ * - Add tutors, create and archive sessions, add and remove expected scholars
  *
  * ## What does NOT belong here
- * - Matching and occurrence rules (tutoring-matching.ts, tutoring-occurrences.ts)
+ * - Matching rules (tutoring-matching.ts)
  * - Tutor report logs (the Google Form intake, a separate feature)
  */
 import { Effect } from "effect";
 import type {
   MyTutoring,
+  MySession,
   MyTutoringInput,
   SessionInput,
   SessionSummary,
@@ -39,27 +38,13 @@ import { CurrentCaller } from "../context/current-caller.js";
 import { getTypedServiceRoleClient, type AppSupabaseClient } from "../supabase/client.js";
 import type { Database } from "../supabase/database.types.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../utils/domain-error.js";
-import { easternIsoDate } from "./assignment.service.js";
 import { buildCoverage, buildMatches, type MatchScholar, type MatchTutor } from "./tutoring-matching.js";
-import {
-  buildAnnouncement,
-  occurrenceDates,
-  occurrenceKey,
-  occurrencesBetween,
-  windowFrom,
-  type OccurrenceContext,
-  type OccurrenceSession,
-} from "./tutoring-occurrences.js";
 import { clock } from "./tutoring-time.js";
 
 type Tables = Database["public"]["Tables"];
 type TutorRow = Tables["tutors"]["Row"];
 type SessionRow = Tables["tutoring_sessions"]["Row"];
 type AvailabilityRow = Tables["tutoring_availability"]["Row"];
-
-/** How far ahead the overview and "mine" look. */
-const OVERVIEW_DAYS = 14;
-const UPCOMING_DAYS = 14;
 
 // ---------------------------------------------------------------------------
 // Caller
@@ -113,16 +98,6 @@ const toBlock = (row: Pick<AvailabilityRow, "weekday" | "start_time" | "end_time
   end_time: clock(row.end_time),
 });
 
-const toOccurrenceSession = (row: SessionRow): OccurrenceSession => ({
-  id: row.id,
-  tutor_id: row.tutor_id,
-  weekday: row.weekday,
-  one_off_date: row.one_off_date,
-  start_time: clock(row.start_time),
-  end_time: clock(row.end_time),
-  location: row.location,
-});
-
 // ---------------------------------------------------------------------------
 // Role and semester
 // ---------------------------------------------------------------------------
@@ -173,19 +148,11 @@ const activeSemester = Effect.gen(function* () {
 });
 
 // ---------------------------------------------------------------------------
-// Occurrence data
+// Session data
 // ---------------------------------------------------------------------------
 
-interface OccurrenceData {
-  tutorRows: TutorRow[];
-  sessionRows: SessionRow[];
-  /** session id → expected scholar uids */
-  scholarsBySession: Map<string, string[]>;
-  context: OccurrenceContext;
-}
-
-/** Tutors, live sessions and the cancellations and absences from `from` to `to`. */
-const loadOccurrenceData = (semester: TutoringSemester, from: string, to: string) =>
+/** Every tutor, the live sessions of the semester, and who is expected on each. */
+const loadSessionData = (semester: TutoringSemester) =>
   Effect.gen(function* () {
     const [tutorRows, sessionRows, links] = yield* Effect.all([
       rows<TutorRow>((db) => db.from("tutors").select("*")),
@@ -196,35 +163,11 @@ const loadOccurrenceData = (semester: TutoringSemester, from: string, to: string
         db.from("tutoring_session_scholars").select("session_id, scholar_uid"),
       ),
     ]);
-    const ids = sessionRows.map((session) => session.id);
-    const [cancelled, absent] = ids.length
-      ? yield* Effect.all([
-          rows<{ session_id: string; date: string; reason: string | null }>((db) =>
-            db.from("tutoring_cancellations").select("session_id, date, reason").in("session_id", ids).gte("date", from).lte("date", to),
-          ),
-          rows<{ session_id: string; date: string; scholar_uid: string }>((db) =>
-            db.from("tutoring_absences").select("session_id, date, scholar_uid").in("session_id", ids).gte("date", from).lte("date", to),
-          ),
-        ])
-      : [[], []];
-
     const scholarsBySession = new Map<string, string[]>();
     for (const link of links) {
       scholarsBySession.set(link.session_id, [...(scholarsBySession.get(link.session_id) ?? []), link.scholar_uid]);
     }
-    const absences = new Map<string, Set<string>>();
-    for (const row of absent) {
-      const key = occurrenceKey(row.session_id, row.date);
-      absences.set(key, (absences.get(key) ?? new Set<string>()).add(row.scholar_uid));
-    }
-    const context: OccurrenceContext = {
-      tutors: new Map(tutorRows.map((tutor) => [tutor.id, { name: tutorName(tutor), courses: tutor.courses }])),
-      scholarsBySession,
-      cancellations: new Map(cancelled.map((row) => [occurrenceKey(row.session_id, row.date), row.reason])),
-      absences,
-    };
-    const data: OccurrenceData = { tutorRows, sessionRows, scholarsBySession, context };
-    return data;
+    return { tutorRows, sessionRows, scholarsBySession };
   });
 
 const loadScholarNames = (uids: readonly string[]) =>
@@ -245,6 +188,9 @@ const groupBlocks = (availability: readonly AvailabilityRow[], owner: "tutor_id"
   return byOwner;
 };
 
+const bySlot = (x: { weekday: number; start_time: string; tutor_name: string }, y: typeof x) =>
+  x.weekday - y.weekday || x.start_time.localeCompare(y.start_time) || x.tutor_name.localeCompare(y.tutor_name);
+
 // ---------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------
@@ -256,19 +202,16 @@ export const getOverview = (): Effect.Effect<TutoringOverview, ForbiddenError | 
     if (role.kind !== "manager" && role.kind !== "viewer") {
       return yield* new ForbiddenError({ reason: "Only the program coordinator and team leaders can see the tutoring overview" });
     }
-    const { asOf } = yield* CurrentCaller;
-    const today = easternIsoDate(asOf);
     const semester = yield* activeSemester;
-    const [, horizon] = windowFrom(today, OVERVIEW_DAYS);
 
     const [data, availability, needs] = yield* Effect.all([
-      loadOccurrenceData(semester, today, horizon),
+      loadSessionData(semester),
       rows<AvailabilityRow>((db) => db.from("tutoring_availability").select("*").eq("semester_id", semester.id)),
       rows<{ scholar_uid: string; courses: string[] }>((db) =>
         db.from("tutoring_needs").select("scholar_uid, courses").eq("semester_id", semester.id),
       ),
     ]);
-    const { tutorRows, sessionRows, scholarsBySession, context } = data;
+    const { tutorRows, sessionRows, scholarsBySession } = data;
 
     const needers = needs.filter((need) => need.courses.length > 0);
     const names = yield* loadScholarNames([
@@ -297,39 +240,28 @@ export const getOverview = (): Effect.Effect<TutoringOverview, ForbiddenError | 
     }));
     const activeTutorIds = new Set(activeTutors.map((tutor) => tutor.id));
     const weeklyOfActive = sessionRows.flatMap((row) =>
-      row.weekday !== null && activeTutorIds.has(row.tutor_id)
-        ? [{ id: row.id, tutorId: row.tutor_id, weekday: row.weekday, start_time: clock(row.start_time), end_time: clock(row.end_time), location: row.location }]
+      activeTutorIds.has(row.tutor_id)
+        ? [{ id: row.id, tutorId: row.tutor_id, weekday: row.weekday, start_time: clock(row.start_time), end_time: clock(row.end_time) }]
         : [],
     );
 
-    const todays = occurrencesBetween(sessionRows.map(toOccurrenceSession), semester, today, today, context);
+    const tutorsById = new Map(tutorRows.map((tutor) => [tutor.id, tutor]));
     const sessions: SessionSummary[] = sessionRows
-      .map(toOccurrenceSession)
-      .map((session) => ({
-        id: session.id,
-        tutor_id: session.tutor_id,
-        tutor_name: context.tutors.get(session.tutor_id)?.name ?? "",
-        courses: context.tutors.get(session.tutor_id)?.courses ?? [],
-        weekday: session.weekday,
-        one_off_date: session.one_off_date,
-        start_time: session.start_time,
-        end_time: session.end_time,
-        location: session.location,
-        scholars: (scholarsBySession.get(session.id) ?? []).map((uid) => ({ uid, name: nameOf(uid) })),
-        upcoming: occurrencesBetween([session], semester, today, horizon, context),
+      .map((row) => ({
+        id: row.id,
+        tutor_id: row.tutor_id,
+        tutor_name: tutorName(tutorsById.get(row.tutor_id) ?? { first_name: "", last_name: "" }).trim(),
+        courses: tutorsById.get(row.tutor_id)?.courses ?? [],
+        weekday: row.weekday,
+        start_time: clock(row.start_time),
+        end_time: clock(row.end_time),
+        scholars: (scholarsBySession.get(row.id) ?? []).map((uid) => ({ uid, name: nameOf(uid) })),
       }))
-      .sort(
-        (x, y) =>
-          (x.weekday ?? 8) - (y.weekday ?? 8) ||
-          (x.one_off_date ?? "").localeCompare(y.one_off_date ?? "") ||
-          x.start_time.localeCompare(y.start_time) ||
-          x.tutor_name.localeCompare(y.tutor_name),
-      );
+      .sort(bySlot);
 
     return {
       semester,
       can_manage: role.kind === "manager",
-      today: { date: today, occurrences: todays, announcement: buildAnnouncement(today, todays) },
       matches: buildMatches({ scholars: matchScholars, tutors: matchTutors, sessions: weeklyOfActive }),
       coverage: buildCoverage(matchScholars, activeTutors),
       sessions,
@@ -339,28 +271,43 @@ export const getOverview = (): Effect.Effect<TutoringOverview, ForbiddenError | 
     };
   });
 
-/** The caller's own courses, availability and the next 14 days of their sessions. */
+/** The caller's own courses, availability and the weekly sessions they are part of. */
 export const getMine = (): Effect.Effect<MyTutoring, ForbiddenError | NotFoundError, CurrentCaller> =>
   Effect.gen(function* () {
     const me = yield* resolveMyself();
-    const { asOf } = yield* CurrentCaller;
-    const today = easternIsoDate(asOf);
     const semester = yield* activeSemester;
-    const [, horizon] = windowFrom(today, UPCOMING_DAYS);
-    const data = yield* loadOccurrenceData(semester, today, horizon);
-    const { context, sessionRows, tutorRows, scholarsBySession } = data;
+    const { sessionRows, tutorRows, scholarsBySession } = yield* loadSessionData(semester);
+    const tutorsById = new Map(tutorRows.map((tutor) => [tutor.id, tutor]));
+
+    const toMySession = (row: SessionRow, scholars: readonly string[]): MySession => {
+      const tutor = tutorsById.get(row.tutor_id);
+      return {
+        id: row.id,
+        weekday: row.weekday,
+        start_time: clock(row.start_time),
+        end_time: clock(row.end_time),
+        tutor_name: tutor ? tutorName(tutor) : "",
+        courses: tutor?.courses ?? [],
+        scholars,
+      };
+    };
 
     if (me.kind === "tutor") {
       const availability = yield* rows<AvailabilityRow>((db) =>
         db.from("tutoring_availability").select("*").eq("semester_id", semester.id).eq("tutor_id", me.tutorId),
       );
-      const mine = sessionRows.filter((session) => session.tutor_id === me.tutorId).map(toOccurrenceSession);
+      const mine = sessionRows.filter((session) => session.tutor_id === me.tutorId);
+      const names = yield* loadScholarNames(mine.flatMap((session) => scholarsBySession.get(session.id) ?? []));
       return {
         role: "tutor",
         semester,
-        courses: tutorRows.find((tutor) => tutor.id === me.tutorId)?.courses ?? [],
+        courses: tutorsById.get(me.tutorId)?.courses ?? [],
         availability: availability.map(toBlock),
-        upcoming: occurrencesBetween(mine, semester, today, horizon, context).map((o) => ({ ...o, not_coming: false })),
+        sessions: mine
+          .map((session) =>
+            toMySession(session, (scholarsBySession.get(session.id) ?? []).map((uid) => names.get(uid) ?? uid)),
+          )
+          .sort(bySlot),
       };
     }
 
@@ -372,18 +319,15 @@ export const getMine = (): Effect.Effect<MyTutoring, ForbiddenError | NotFoundEr
         db.from("tutoring_needs").select("courses").eq("semester_id", semester.id).eq("scholar_uid", me.uid),
       ),
     ]);
-    const mine = sessionRows
-      .filter((session) => scholarsBySession.get(session.id)?.includes(me.uid))
-      .map(toOccurrenceSession);
     return {
       role: "scholar",
       semester,
       courses: first(needs)?.courses ?? [],
       availability: availability.map(toBlock),
-      upcoming: occurrencesBetween(mine, semester, today, horizon, context).map((o) => ({
-        ...o,
-        not_coming: context.absences.get(occurrenceKey(o.session_id, o.date))?.has(me.uid) ?? false,
-      })),
+      sessions: sessionRows
+        .filter((session) => scholarsBySession.get(session.id)?.includes(me.uid))
+        .map((session) => toMySession(session, []))
+        .sort(bySlot),
     };
   });
 
@@ -435,11 +379,7 @@ export const putMine = (
 // Tutors
 // ---------------------------------------------------------------------------
 
-/**
- * Add a tutor and, unless that email already has a roster row, a roster row
- * (program_role "Tutor", status "tutor") so they can sign in. Their status is
- * not "enrolled", so they stay out of memo and team-leader stats.
- */
+/** Add a tutor. They sign in later through the sign-up link and create their own profile. */
 export const createTutor = (input: TutorInput): Effect.Effect<Tutor, ForbiddenError | ConflictError, CurrentCaller> =>
   Effect.gen(function* () {
     yield* requireManager(yield* resolveRole());
@@ -456,19 +396,6 @@ export const createTutor = (input: TutorInput): Effect.Effect<Tutor, ForbiddenEr
     );
     if (!created) return yield* Effect.die(new Error("tutors insert returned no row"));
 
-    const roster = yield* rows<{ id: number }>((db) => db.from("user_roster").select("id").eq("email", input.email));
-    if (roster.length === 0) {
-      yield* write((db) =>
-        db.from("user_roster").insert({
-          first_name: input.first_name,
-          last_name: input.last_name,
-          email: input.email,
-          program_role: "Tutor",
-          status: "tutor",
-          app_role: null,
-        }),
-      );
-    }
     return toTutor(created);
   });
 
@@ -506,9 +433,6 @@ export const createSession = (
     const tutor = first(yield* rows<TutorRow>((db) => db.from("tutors").select("*").eq("id", input.tutor_id)));
     if (!tutor) return yield* new NotFoundError({ resource: "Tutor", id: input.tutor_id });
     if (!tutor.active) return yield* new ValidationError({ field: "tutor_id", message: "is not an active tutor" });
-    if (input.one_off_date !== null && occurrenceDates(input, semester, input.one_off_date, input.one_off_date).length === 0) {
-      return yield* new ValidationError({ field: "one_off_date", message: "must be a date in the active semester" });
-    }
 
     const created = first(
       yield* rows<{ id: string }>((db) =>
@@ -518,10 +442,8 @@ export const createSession = (
             semester_id: semester.id,
             tutor_id: input.tutor_id,
             weekday: input.weekday,
-            one_off_date: input.one_off_date,
             start_time: input.start_time,
             end_time: input.end_time,
-            location: input.location,
             created_by: userId,
           })
           .select("id"),
@@ -575,106 +497,4 @@ export const removeSessionScholar = (
     yield* liveSession(id);
     yield* write((db) => db.from("tutoring_session_scholars").delete().eq("session_id", id).eq("scholar_uid", uid));
     return { session_id: id, scholar_uid: uid };
-  });
-
-// ---------------------------------------------------------------------------
-// One date: cancellation and absence
-// ---------------------------------------------------------------------------
-
-/** The session, and a check that it meets on `date` in the active semester. */
-const sessionMeetingOn = (id: string, date: string) =>
-  Effect.gen(function* () {
-    const session = yield* liveSession(id);
-    const semester = yield* activeSemester;
-    if (occurrenceDates(session, semester, date, date).length === 0) {
-      return yield* new ValidationError({ field: "date", message: "is not a date this session meets" });
-    }
-    return session;
-  });
-
-/** Cancel one date. Allowed for a manager and for the session's own tutor. Safe to repeat. */
-export const cancelOccurrence = (
-  id: string,
-  date: string,
-  reason: string | null,
-): Effect.Effect<{ session_id: string; date: string; cancelled: boolean }, ForbiddenError | NotFoundError | ValidationError, CurrentCaller> =>
-  Effect.gen(function* () {
-    const { userId } = yield* CurrentCaller;
-    yield* requireCanCancel(id);
-    yield* sessionMeetingOn(id, date);
-    yield* write((db) =>
-      db
-        .from("tutoring_cancellations")
-        .upsert(
-          { session_id: id, date, cancelled_by: userId, reason: reason?.trim() ? reason.trim() : null },
-          { onConflict: "session_id,date" },
-        ),
-    );
-    return { session_id: id, date, cancelled: true };
-  });
-
-export const uncancelOccurrence = (
-  id: string,
-  date: string,
-): Effect.Effect<{ session_id: string; date: string; cancelled: boolean }, ForbiddenError | NotFoundError | ValidationError, CurrentCaller> =>
-  Effect.gen(function* () {
-    yield* requireCanCancel(id);
-    yield* sessionMeetingOn(id, date);
-    yield* write((db) => db.from("tutoring_cancellations").delete().eq("session_id", id).eq("date", date));
-    return { session_id: id, date, cancelled: false };
-  });
-
-/** A manager, or the tutor who owns this session. */
-const requireCanCancel = (id: string): Effect.Effect<void, ForbiddenError | NotFoundError, CurrentCaller> =>
-  Effect.gen(function* () {
-    const role = yield* resolveRole();
-    if (role.kind === "manager") return;
-    const session = yield* liveSession(id);
-    if (role.kind === "tutor" && role.tutorId === session.tutor_id) return;
-    return yield* new ForbiddenError({ reason: "Only the session's tutor or the program coordinator can cancel it" });
-  });
-
-/** The scholar the caller is, who must be expected on the session. */
-const expectedScholar = (id: string): Effect.Effect<string, ForbiddenError | NotFoundError, CurrentCaller> =>
-  Effect.gen(function* () {
-    const { profile } = yield* CurrentCaller;
-    yield* liveSession(id);
-    const uid = profile?.student_id;
-    const expected = uid
-      ? yield* rows<{ scholar_uid: string }>((db) =>
-          db.from("tutoring_session_scholars").select("scholar_uid").eq("session_id", id).eq("scholar_uid", uid),
-        )
-      : [];
-    if (!uid || expected.length === 0) {
-      return yield* new ForbiddenError({ reason: "Only scholars matched to this session can mark themselves absent" });
-    }
-    return uid;
-  });
-
-export const markAbsent = (
-  id: string,
-  date: string,
-): Effect.Effect<{ session_id: string; date: string; not_coming: boolean }, ForbiddenError | NotFoundError | ValidationError, CurrentCaller> =>
-  Effect.gen(function* () {
-    const uid = yield* expectedScholar(id);
-    yield* sessionMeetingOn(id, date);
-    yield* write((db) =>
-      db
-        .from("tutoring_absences")
-        .upsert({ session_id: id, date, scholar_uid: uid }, { onConflict: "session_id,date,scholar_uid", ignoreDuplicates: true }),
-    );
-    return { session_id: id, date, not_coming: true };
-  });
-
-export const markComing = (
-  id: string,
-  date: string,
-): Effect.Effect<{ session_id: string; date: string; not_coming: boolean }, ForbiddenError | NotFoundError | ValidationError, CurrentCaller> =>
-  Effect.gen(function* () {
-    const uid = yield* expectedScholar(id);
-    yield* sessionMeetingOn(id, date);
-    yield* write((db) =>
-      db.from("tutoring_absences").delete().eq("session_id", id).eq("date", date).eq("scholar_uid", uid),
-    );
-    return { session_id: id, date, not_coming: false };
   });

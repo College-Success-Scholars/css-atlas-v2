@@ -2,8 +2,8 @@
  * @file format.ts
  * @module frontend/components/tutoring
  *
- * Display helpers for tutoring times and dates. Times are "HH:MM" and dates
- * are "YYYY-MM-DD", both program-local, so nothing here uses a time zone.
+ * Display helpers for tutoring weekdays and times. Times are "HH:MM" and
+ * program-local, so nothing here uses a time zone.
  */
 
 export const WEEKDAYS = [
@@ -30,21 +30,9 @@ export function formatClock(time: string): string {
   return `${hours % 12 === 0 ? 12 : hours % 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`
 }
 
-/** "4:00–5:00 PM", or "11:30 AM–12:30 PM" across noon; matches the announcement. */
+/** "4:00–5:00 PM", or "11:30 AM–12:30 PM" across noon; matches the backend. */
 export function formatRange(start: string, end: string): string {
   const from = formatClock(start)
   const to = formatClock(end)
   return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)}–${to}` : `${from}–${to}`
-}
-
-/** "2026-12-04" becomes "Fri, Dec 4". */
-export function formatDay(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number)
-  if (!year || !month || !day) return isoDate
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  })
 }

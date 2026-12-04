@@ -67,7 +67,7 @@ export function MatchesSection({
                       {match.sessions.map((s) => (
                         <li key={s.session_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span>
-                            {s.tutor_name} · {s.reason} · {s.location}
+                            {s.tutor_name} · {s.reason}
                           </span>
                           {s.already_on ? (
                             <Badge variant="outline" className="font-normal">

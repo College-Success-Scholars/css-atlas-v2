@@ -12,7 +12,7 @@
  * - Public `/traffic` kiosk check-in (`recordTrafficEntry`) — no auth, schema-validated write
  * - Teams board excuse upsert (`upsertAttendanceExcuseAction`) via backend `BACKEND_URL`
  * - Teams tutoring single-row delete (`deleteTutorReportAction`) via backend `BACKEND_URL`
- * - Tutoring: my courses and availability, tutors, sessions, scholars, cancellations, absences via backend `BACKEND_URL`
+ * - Tutoring: my courses and availability, tutors, sessions, scholars via backend `BACKEND_URL`
  * - Assignments: create/edit/archive (developers) and private check-off (TL+) via backend `BACKEND_URL`
  * - Validate inputs with Effect Schema (via @css-atlas/shared/contract) before writing to Supabase or calling the backend
  * - Revalidate Next.js cache paths after mutations
@@ -404,32 +404,5 @@ export async function setSessionScholarAction(id: unknown, uid: unknown, present
   return runTutoringCall(
     () => callEndpoint(present ? tutoring.addSessionScholar : tutoring.removeSessionScholar, { params: parsed.data }),
     "Failed to update the session",
-  )
-}
-
-/** Cancel (`cancelled` true) or restore one date of a session. */
-export async function setCancellationAction(
-  id: unknown,
-  date: unknown,
-  cancelled: boolean,
-): Promise<AssignmentActionResult> {
-  const parsed = validate(tutoring.cancelOccurrence.params, { id, date })
-  if (!parsed.ok) return invalid(parsed)
-  return runTutoringCall(
-    () =>
-      cancelled
-        ? callEndpoint(tutoring.cancelOccurrence, { params: parsed.data, body: {} })
-        : callEndpoint(tutoring.uncancelOccurrence, { params: parsed.data }),
-    "Failed to update the session",
-  )
-}
-
-/** A scholar says "not coming" (`absent` true) or "I'll be there" for one date. */
-export async function setAbsenceAction(id: unknown, date: unknown, absent: boolean): Promise<AssignmentActionResult> {
-  const parsed = validate(tutoring.markAbsent.params, { id, date })
-  if (!parsed.ok) return invalid(parsed)
-  return runTutoringCall(
-    () => callEndpoint(absent ? tutoring.markAbsent : tutoring.markComing, { params: parsed.data }),
-    "Failed to update your attendance",
   )
 }

@@ -10,16 +10,12 @@ import { implement } from "../http/endpoint.js";
 import {
   addSessionScholar,
   archiveSession,
-  cancelOccurrence,
   createSession,
   createTutor,
   getMine,
   getOverview,
-  markAbsent,
-  markComing,
   putMine,
   removeSessionScholar,
-  uncancelOccurrence,
   updateTutor,
 } from "../services/tutoring.service.js";
 
@@ -41,14 +37,4 @@ export const tutoringEndpoints = [
   implement(contract.addSessionScholar, ({ params }) => addSessionScholar(params.id, params.uid)),
 
   implement(contract.removeSessionScholar, ({ params }) => removeSessionScholar(params.id, params.uid)),
-
-  implement(contract.cancelOccurrence, ({ params, body }) =>
-    cancelOccurrence(params.id, params.date, body.reason ?? null),
-  ),
-
-  implement(contract.uncancelOccurrence, ({ params }) => uncancelOccurrence(params.id, params.date)),
-
-  implement(contract.markAbsent, ({ params }) => markAbsent(params.id, params.date)),
-
-  implement(contract.markComing, ({ params }) => markComing(params.id, params.date)),
 ];

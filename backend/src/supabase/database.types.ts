@@ -1013,43 +1013,6 @@ export type Database = {
         }
         Relationships: []
       }
-      tutoring_absences: {
-        Row: {
-          created_at: string
-          date: string
-          scholar_uid: string
-          session_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          date: string
-          scholar_uid: string
-          session_id: string
-        }
-        Update: {
-          created_at?: string
-          date?: string
-          scholar_uid?: string
-          session_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tutoring_absences_session_id_fkey"
-            columns: ["session_id"]
-            isOneToOne: false
-            referencedRelation: "tutoring_sessions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tutoring_absences_scholar_uid_fkey"
-            columns: ["scholar_uid"]
-            isOneToOne: false
-            referencedRelation: "user_roster"
-            referencedColumns: ["uid"]
-          },
-        ]
-      }
       tutoring_availability: {
         Row: {
           end_time: string
@@ -1099,46 +1062,6 @@ export type Database = {
             columns: ["tutor_id"]
             isOneToOne: false
             referencedRelation: "tutors"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      tutoring_cancellations: {
-        Row: {
-          cancelled_by: string | null
-          created_at: string
-          date: string
-          reason: string | null
-          session_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          cancelled_by?: string | null
-          created_at?: string
-          date: string
-          reason?: string | null
-          session_id: string
-        }
-        Update: {
-          cancelled_by?: string | null
-          created_at?: string
-          date?: string
-          reason?: string | null
-          session_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tutoring_cancellations_cancelled_by_fkey"
-            columns: ["cancelled_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tutoring_cancellations_session_id_fkey"
-            columns: ["session_id"]
-            isOneToOne: false
-            referencedRelation: "tutoring_sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -1218,12 +1141,10 @@ export type Database = {
           created_by: string | null
           end_time: string
           id: string
-          location: string
-          one_off_date: string | null
           semester_id: number
           start_time: string
           tutor_id: string
-          weekday: number | null
+          weekday: number
         }
         ComputedFields: never
         Insert: {
@@ -1232,12 +1153,10 @@ export type Database = {
           created_by?: string | null
           end_time: string
           id?: string
-          location: string
-          one_off_date?: string | null
           semester_id: number
           start_time: string
           tutor_id: string
-          weekday?: number | null
+          weekday?: number
         }
         Update: {
           archived_at?: string | null
@@ -1245,12 +1164,10 @@ export type Database = {
           created_by?: string | null
           end_time?: string
           id?: string
-          location?: string
-          one_off_date?: string | null
           semester_id?: number
           start_time?: string
           tutor_id?: string
-          weekday?: number | null
+          weekday?: number
         }
         Relationships: [
           {

@@ -5,13 +5,10 @@
  * Contract for /api/tutoring. Paid tutors list the courses they cover and
  * their weekly availability; scholars list the courses they need and when
  * they are free. The Program Coordinator (a developer) matches them: creates
- * recurring weekly sessions, adds scholars to them, and copies a daily ELMS
- * announcement. The tutor, a manager, or an expected scholar can cancel one
- * date.
+ * recurring weekly sessions (all held in MMH) and adds scholars to them.
  *
  * Times are program-local (America/New_York) "HH:MM" on 30-minute steps.
- * Weekdays are ISO (Monday = 1 .. Sunday = 7). Dates are "YYYY-MM-DD".
- * An occurrence is a (session, date) pair; occurrences are derived, not stored.
+ * Weekdays are ISO (Monday = 1 .. Sunday = 7).
  */
 import { endpoint, Schema, SchemaTransformation, scholarId } from "../contract.js";
 
@@ -66,11 +63,6 @@ export const timeOfDay = Schema.String.check(
   Schema.isPattern(/^([01]\d|2[0-3]):(00|30)$/, { message: "must be a time on the half hour (HH:00 or HH:30)" }),
 );
 
-/** A calendar date, "YYYY-MM-DD" (program-local). */
-export const isoDate = Schema.String.check(
-  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/, { message: "must be a date (YYYY-MM-DD)" }),
-);
-
 const endAfterStart = Schema.makeFilter((value: { start_time: string; end_time: string }) =>
   value.end_time > value.start_time ? undefined : "end_time must be after start_time",
 );
@@ -82,10 +74,6 @@ export const timeBlock = Schema.Struct({
   end_time: timeOfDay,
 }).check(endAfterStart);
 export type TimeBlock = typeof timeBlock.Type;
-
-const reason = Schema.optional(
-  Schema.NullOr(Schema.String.check(Schema.isMaxLength(500, { message: "must be 500 characters or fewer" }))),
-);
 
 // ---------------------------------------------------------------------------
 // Output shapes
@@ -109,24 +97,6 @@ export const tutor = Schema.Struct({
 });
 export type Tutor = typeof tutor.Type;
 
-const occurrenceStatus = Schema.Literals(["scheduled", "cancelled"]);
-
-/** One session on one date. */
-export const occurrence = Schema.Struct({
-  session_id: Schema.String,
-  date: Schema.String,
-  start_time: Schema.String,
-  end_time: Schema.String,
-  location: Schema.String,
-  tutor_name: Schema.String,
-  courses: Schema.Array(Schema.String),
-  status: occurrenceStatus,
-  cancel_reason: Schema.NullOr(Schema.String),
-  /** Matched scholars minus those who said "not coming" that date. 0 is allowed; the tutor still shows up. */
-  expected_count: Schema.Number,
-});
-export type Occurrence = typeof occurrence.Type;
-
 const scholarRef = Schema.Struct({ uid: Schema.String, name: Schema.String });
 
 export const sessionSummary = Schema.Struct({
@@ -134,14 +104,10 @@ export const sessionSummary = Schema.Struct({
   tutor_id: Schema.String,
   tutor_name: Schema.String,
   courses: Schema.Array(Schema.String),
-  weekday: Schema.NullOr(Schema.Number),
-  one_off_date: Schema.NullOr(Schema.String),
+  weekday: Schema.Number,
   start_time: Schema.String,
   end_time: Schema.String,
-  location: Schema.String,
   scholars: Schema.Array(scholarRef),
-  /** The next two weeks, soonest first. */
-  upcoming: Schema.Array(occurrence),
 });
 export type SessionSummary = typeof sessionSummary.Type;
 
@@ -153,7 +119,6 @@ export const sessionSuggestion = Schema.Struct({
   weekday: Schema.Number,
   start_time: Schema.String,
   end_time: Schema.String,
-  location: Schema.String,
   /** Needed courses this tutor covers. */
   courses: Schema.Array(Schema.String),
   match: matchKind,
@@ -195,13 +160,6 @@ export const tutoringOverview = Schema.Struct({
   semester: tutoringSemester,
   /** The caller may change things (developers). Team leaders see the same data read-only. */
   can_manage: Schema.Boolean,
-  today: Schema.Struct({
-    date: Schema.String,
-    /** Sorted by start time. Cancelled ones are included here and left out of the announcement. */
-    occurrences: Schema.Array(occurrence),
-    /** Plain text for an ELMS announcement. */
-    announcement: Schema.String,
-  }),
   matches: Schema.Array(scholarMatch),
   coverage: Schema.Array(courseCoverage),
   sessions: Schema.Array(sessionSummary),
@@ -209,20 +167,26 @@ export const tutoringOverview = Schema.Struct({
 });
 export type TutoringOverview = typeof tutoringOverview.Type;
 
-export const myOccurrence = Schema.Struct({
-  ...occurrence.fields,
-  /** Scholars only: they told us they are not coming that date. */
-  not_coming: Schema.Boolean,
+/** A weekly slot the caller is part of. */
+export const mySession = Schema.Struct({
+  id: Schema.String,
+  weekday: Schema.Number,
+  start_time: Schema.String,
+  end_time: Schema.String,
+  tutor_name: Schema.String,
+  /** The tutor's courses. */
+  courses: Schema.Array(Schema.String),
+  /** Expected scholars. Filled for tutors, empty for scholars. */
+  scholars: Schema.Array(Schema.String),
 });
-export type MyOccurrence = typeof myOccurrence.Type;
+export type MySession = typeof mySession.Type;
 
 export const myTutoring = Schema.Struct({
   role: Schema.Literals(["tutor", "scholar"]),
   semester: tutoringSemester,
   courses: Schema.Array(Schema.String),
   availability: Schema.Array(timeBlock),
-  /** The next 14 days. */
-  upcoming: Schema.Array(myOccurrence),
+  sessions: Schema.Array(mySession),
 });
 export type MyTutoring = typeof myTutoring.Type;
 
@@ -265,26 +229,12 @@ export const tutorPatch = Schema.Struct({
   active: Schema.optional(Schema.Boolean),
 });
 
-const exactlyOneSchedule = Schema.makeFilter(
-  (value: { weekday: number | null; one_off_date: string | null }) =>
-    (value.weekday === null) !== (value.one_off_date === null)
-      ? undefined
-      : "set either weekday (weekly) or one_off_date (one date), not both",
-);
-
 export const sessionInput = Schema.Struct({
   tutor_id: tutoringId,
-  weekday: Schema.NullOr(weekday),
-  one_off_date: Schema.NullOr(isoDate),
+  weekday,
   start_time: timeOfDay,
   end_time: timeOfDay,
-  location: Schema.Trim.check(
-    Schema.isMinLength(1, { message: "is required" }),
-    Schema.isMaxLength(200, { message: "must be 200 characters or fewer" }),
-  ),
-})
-  .check(endAfterStart)
-  .check(exactlyOneSchedule);
+}).check(endAfterStart);
 export type SessionInput = typeof sessionInput.Type;
 
 // ---------------------------------------------------------------------------
@@ -294,9 +244,8 @@ export type SessionInput = typeof sessionInput.Type;
 const idRef = Schema.Struct({ id: Schema.String });
 const sessionParams = Schema.Struct({ id: tutoringId });
 const sessionScholarParams = Schema.Struct({ id: tutoringId, uid: scholarId });
-const occurrenceParams = Schema.Struct({ id: tutoringId, date: isoDate });
 
-/** Everything the coordinator needs: today, matches, coverage, sessions, tutors. */
+/** Everything the coordinator needs: matches, coverage, sessions, tutors. */
 export const getTutoringOverview = endpoint({
   method: "GET",
   path: "/api/tutoring/overview",
@@ -304,7 +253,7 @@ export const getTutoringOverview = endpoint({
   output: tutoringOverview,
 });
 
-/** The caller's own courses, availability and upcoming sessions (a tutor or a scholar). */
+/** The caller's own courses, availability and weekly sessions (a tutor or a scholar). */
 export const getMyTutoring = endpoint({
   method: "GET",
   path: "/api/tutoring/mine",
@@ -348,7 +297,7 @@ export const createSession = endpoint({
   status: 201,
 });
 
-/** Archive a session. It stops occurring; past cancellations are kept. */
+/** Archive a session. It stops meeting. */
 export const archiveSession = endpoint({
   method: "PATCH",
   path: "/api/tutoring/sessions/:id",
@@ -374,43 +323,4 @@ export const removeSessionScholar = endpoint({
   access: "developer",
   params: sessionScholarParams,
   output: sessionScholarOutput,
-});
-
-const cancellationOutput = Schema.Struct({ session_id: Schema.String, date: Schema.String, cancelled: Schema.Boolean });
-
-/** Cancel one date. The session's tutor or a manager. */
-export const cancelOccurrence = endpoint({
-  method: "PUT",
-  path: "/api/tutoring/sessions/:id/occurrences/:date/cancellation",
-  access: "authenticated",
-  params: occurrenceParams,
-  body: Schema.Struct({ reason }),
-  output: cancellationOutput,
-});
-
-export const uncancelOccurrence = endpoint({
-  method: "DELETE",
-  path: "/api/tutoring/sessions/:id/occurrences/:date/cancellation",
-  access: "authenticated",
-  params: occurrenceParams,
-  output: cancellationOutput,
-});
-
-const absenceOutput = Schema.Struct({ session_id: Schema.String, date: Schema.String, not_coming: Schema.Boolean });
-
-/** An expected scholar says they are not coming on one date. */
-export const markAbsent = endpoint({
-  method: "PUT",
-  path: "/api/tutoring/sessions/:id/occurrences/:date/absence",
-  access: "authenticated",
-  params: occurrenceParams,
-  output: absenceOutput,
-});
-
-export const markComing = endpoint({
-  method: "DELETE",
-  path: "/api/tutoring/sessions/:id/occurrences/:date/absence",
-  access: "authenticated",
-  params: occurrenceParams,
-  output: absenceOutput,
 });
