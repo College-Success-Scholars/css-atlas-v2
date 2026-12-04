@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import type { MyTutoring, TimeBlock } from "@css-atlas/shared/contracts/tutoring"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import type { MyTutoring, TimeBlock, Tutor } from "@css-atlas/shared/contracts/tutoring"
 
 vi.mock("@/lib/server/actions", () => ({}))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -10,6 +10,7 @@ vi.mock("sonner", () => ({ toast }))
 
 import { AvailabilityEditor } from "./availability-editor"
 import { MyTutoringView } from "./my-tutoring"
+import { TutorsSection } from "./tutors-section"
 
 afterEach(() => {
   cleanup()
@@ -85,5 +86,36 @@ describe("MyTutoringView sessions", () => {
   it("says so when the caller has no weekly sessions", () => {
     render(<MyTutoringView mine={{ ...mine("tutor", []), sessions: [] }} />)
     expect(screen.getByText("You have no weekly sessions yet.")).toBeTruthy()
+  })
+})
+
+describe("TutorsSection sign-up link", () => {
+  const tutor = (overrides: Partial<Tutor>): Tutor => ({
+    id: "t1",
+    first_name: "Jane",
+    last_name: "Doe",
+    email: "jane.doe@umd.edu",
+    courses: ["MATH140"],
+    active: true,
+    signed_up: false,
+    ...overrides,
+  })
+
+  it("copies the sign-up link with the tutor's email prefilled", async () => {
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    render(<TutorsSection tutors={[tutor({ email: "jane+math@umd.edu" })]} canManage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Copy sign-up link for Jane Doe/ }))
+    })
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/auth/sign-up?email=jane%2Bmath%40umd.edu`)
+    expect(toast.success).toHaveBeenCalled()
+  })
+
+  it("shows who has signed up, and hides the link button from viewers", () => {
+    render(<TutorsSection tutors={[tutor({}), tutor({ id: "t2", first_name: "Sam", email: "sam@umd.edu", signed_up: true })]} canManage={false} />)
+    expect(screen.getByText("Not signed up yet")).toBeTruthy()
+    expect(screen.getByText("Signed up")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Copy sign-up link/ })).toBeNull()
   })
 })

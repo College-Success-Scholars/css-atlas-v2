@@ -5,11 +5,11 @@
  * @module frontend/components/tutoring
  *
  * Tutors: the list, an add dialog (name, email, courses) and an edit dialog
- * (courses, active). Adding a tutor also gives them a roster row so they can
- * sign in.
+ * (courses, active). Each row can copy the sign-up link for that tutor and
+ * shows whether they have signed up yet.
  */
 import { useState, useTransition } from "react"
-import { Pencil, Plus } from "lucide-react"
+import { Link2, Pencil, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { validate } from "@css-atlas/shared/contract"
 import { tutorInput, type Tutor } from "@css-atlas/shared/contracts/tutoring"
@@ -29,9 +29,20 @@ import { Label } from "@/components/ui/label"
 import { createTutorAction, updateTutorAction } from "@/lib/server/actions"
 import { CourseInput } from "./fields"
 
+/** The sign-up page with the tutor's email prefilled. */
+const signUpLink = (email: string) => `${window.location.origin}/auth/sign-up?email=${encodeURIComponent(email)}`
+
 type Editing = { mode: "create" } | { mode: "edit"; tutor: Tutor } | null
 
 export function TutorsSection({ tutors, canManage }: { tutors: readonly Tutor[]; canManage: boolean }) {
+  const copyLink = async (tutor: Tutor) => {
+    try {
+      await navigator.clipboard.writeText(signUpLink(tutor.email))
+      toast.success(`Sign-up link for ${tutor.first_name} copied`)
+    } catch {
+      toast.error("Couldn't copy the link")
+    }
+  }
   const [editing, setEditing] = useState<Editing>(null)
   // A fresh form state each time the dialog opens.
   const [formKey, setFormKey] = useState(0)
@@ -66,23 +77,35 @@ export function TutorsSection({ tutors, canManage }: { tutors: readonly Tutor[];
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {t.first_name} {t.last_name}
                   {t.active ? null : <Badge variant="outline">Inactive</Badge>}
+                  <Badge variant={t.signed_up ? "secondary" : "outline"}>
+                    {t.signed_up ? "Signed up" : "Not signed up yet"}
+                  </Badge>
                 </p>
                 <p className="break-all text-sm text-muted-foreground">{t.email}</p>
                 <p className="text-sm">{t.courses.length > 0 ? t.courses.join(", ") : "No courses yet"}</p>
               </div>
               {canManage ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 shrink-0 cursor-pointer"
-                  onClick={() => open({ mode: "edit", tutor: t })}
-                >
-                  <Pencil className="size-4" />
-                  <span className="sr-only">
-                    Edit {t.first_name} {t.last_name}
-                  </span>
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button type="button" variant="outline" size="sm" className="cursor-pointer" onClick={() => copyLink(t)}>
+                    <Link2 className="size-4" />
+                    Copy sign-up link{" "}
+                    <span className="sr-only">
+                      for {t.first_name} {t.last_name}
+                    </span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 cursor-pointer"
+                    onClick={() => open({ mode: "edit", tutor: t })}
+                  >
+                    <Pencil className="size-4" />
+                    <span className="sr-only">
+                      Edit {t.first_name} {t.last_name}
+                    </span>
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}
@@ -151,7 +174,7 @@ function TutorDialog({
           <DialogDescription>
             {tutor
               ? "Courses decide which scholars this tutor matches."
-              : "Use their UMD email. They can sign in with it once added."}
+              : "Use their UMD email. Then copy their sign-up link from the list and send it to them."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>

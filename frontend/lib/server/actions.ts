@@ -12,7 +12,7 @@
  * - Public `/traffic` kiosk check-in (`recordTrafficEntry`) — no auth, schema-validated write
  * - Teams board excuse upsert (`upsertAttendanceExcuseAction`) via backend `BACKEND_URL`
  * - Teams tutoring single-row delete (`deleteTutorReportAction`) via backend `BACKEND_URL`
- * - Tutoring: my courses and availability, tutors, sessions, scholars via backend `BACKEND_URL`
+ * - Tutoring: my courses and availability, tutors, tutor self sign-up, sessions, scholars via backend `BACKEND_URL`
  * - Assignments: create/edit/archive (developers) and private check-off (TL+) via backend `BACKEND_URL`
  * - Validate inputs with Effect Schema (via @css-atlas/shared/contract) before writing to Supabase or calling the backend
  * - Revalidate Next.js cache paths after mutations
@@ -363,6 +363,20 @@ export async function saveMyTutoringAction(input: unknown): Promise<AssignmentAc
   const parsed = validate(tutoring.putMyTutoring.body, input)
   if (!parsed.ok) return invalid(parsed)
   return runTutoringCall(() => callEndpoint(tutoring.putMyTutoring, { body: parsed.data }), "Failed to save")
+}
+
+/** Create the signed-in tutor's own profile from the name they confirmed. */
+export async function createTutorProfileAction(input: unknown): Promise<AssignmentActionResult> {
+  const parsed = validate(tutoring.createTutorProfile.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  try {
+    await callEndpoint(tutoring.createTutorProfile, { body: parsed.data })
+    revalidatePath("/dashboard")
+    revalidatePath("/auth/complete-profile")
+    return { success: true }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Failed to create profile" }
+  }
 }
 
 export async function createTutorAction(input: unknown): Promise<AssignmentActionResult> {

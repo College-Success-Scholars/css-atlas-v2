@@ -18,6 +18,8 @@ export function getRoleBasedNav(
         { title: "Directory", url: "/dashboard/directory", icon: BookUser },
         { title: "Tutoring", url: "/dashboard/tutoring", icon: BookOpenCheck },
       ];
+    case "tutor":
+      return [{ title: "Tutoring", url: "/dashboard/tutoring", icon: BookOpenCheck, isActive: true }];
     case "team-leader":
     case "developer":
       return [
