@@ -131,3 +131,9 @@ export function mondayOfWeekEastern(
   const backToMonday = (getEasternDayOfWeek(easternDay, timeZone) + 6) % 7;
   return addEasternCalendarDays(easternDay, -backToMonday, timeZone);
 }
+
+/** "YYYY-MM-DD" for the program-local (America/New_York) day containing `asOf`. */
+export function easternIsoDate(asOf: Date): string {
+  const { year, month, day } = getEasternDateParts(asOf);
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
