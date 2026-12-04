@@ -37,17 +37,20 @@ describe("formatEventWhen", () => {
 })
 
 describe("buildComingUp", () => {
+  const UNTIL = "2026-12-18T23:00:00.000Z"
+
   it("merges an assignment into the event whose link is its form", () => {
     const items = buildComingUp(
       [event({ id: "panel", title: "Alumni Panel", link: "https://forms.gle/form/" })],
       [assignment({ title: "RSVP for the alumni panel" })],
+      UNTIL,
     )
     expect(items).toEqual([
       expect.objectContaining({ title: "Alumni Panel", href: "https://forms.gle/form", rsvpBy: "Tue, Dec 8" }),
     ])
   })
 
-  it("lists other open assignments by due date, and skips done, past-due, undated and others' ones", () => {
+  it("lists other open assignments by due date, and skips done, past-due, undated, too-late and others' ones", () => {
     const items = buildComingUp(
       [event({ id: "late", title: "Later event", starts_at: "2026-12-15T15:00:00.000Z", ends_at: "2026-12-15T16:00:00.000Z" })],
       [
@@ -56,7 +59,9 @@ describe("buildComingUp", () => {
         assignment({ id: "late-form", is_past_due: true }),
         assignment({ id: "undated", due_date: null }),
         assignment({ id: "not-mine", assigned_to_me: false }),
+        assignment({ id: "far-off", due_date: "2027-03-01" }),
       ],
+      UNTIL,
     )
     expect(items.map((item) => [item.title, item.rsvpBy, item.when])).toEqual([
       ["Retreat sign-up", "Tue, Dec 8", null],

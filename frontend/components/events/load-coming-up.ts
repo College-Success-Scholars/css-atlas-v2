@@ -16,15 +16,15 @@ export async function loadComingUp(options: {
   /** Team leaders also see their open assignments. */
   includeAssignments: boolean
 }): Promise<{ items: ComingUpItem[]; assignments: readonly Assignment[] }> {
-  const [events, assignments] = await Promise.all([
-    callEndpoint(listUpcomingEvents, { query: { days: options.days } })
-      .then((list) => list.events)
-      .catch(() => []),
+  const [calendar, assignments] = await Promise.all([
+    callEndpoint(listUpcomingEvents, { query: { days: options.days } }).catch(() => null),
     options.includeAssignments
       ? callEndpoint(listAssignments)
           .then((list) => list.assignments)
           .catch(() => [])
       : Promise.resolve([]),
   ])
-  return { items: buildComingUp(events, assignments), assignments }
+  // Without the calendar there is no window to cut assignments at, so they are left out too.
+  const items = calendar ? buildComingUp(calendar.events, assignments, calendar.until) : []
+  return { items, assignments }
 }
