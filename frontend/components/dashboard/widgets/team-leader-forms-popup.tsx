@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useId, useMemo, useRef, useState } from "react";
 import { Check, Clock, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,12 +23,12 @@ import {
   getFormStatusForWeek,
   type FormType,
 } from "@/components/personal/utils";
+import { useMinuteNow } from "@/hooks/use-minute-now";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { backendPost } from "@/lib/client/api-client";
+import { useTeamLeaderForms, type TeamLeaderForms } from "@/hooks/use-team-leader-forms";
 import { formatCampusWeekDateRange, semesterCampusWeeks } from "@/lib/format/campus-week";
-import { getMcfWplDeadlineForWeek, getWhafDeadlineForWeek } from "@/lib/format/form-deadlines";
 import { dateToCampusWeek } from "@/lib/format/time";
-import type { McfRow, MenteeRow, WahfRow, WplRow } from "@/lib/types/supabase";
+import { formDeadline } from "@css-atlas/shared/form-status";
 import { Avatar, teamBadgeClassName } from "./directory-person-badges";
 import type { DirectoryPerson, DirectoryTeamLeader } from "./directory-state";
 import { directoryTeamPresentationFor } from "./directory-team-presentation";
@@ -40,10 +40,6 @@ import {
 } from "./team-leader-forms";
 
 export type TeamLeaderSelection = { person: DirectoryPerson; teamLeader: DirectoryTeamLeader };
-
-type TeamLeaderForms = { wahf: WahfRow[]; wpl: WplRow[]; mcf: McfRow[]; mentees: MenteeRow[] };
-
-type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; forms: TeamLeaderForms };
 
 /** Each form's cell per campus week; weeks that haven't started have no cell. */
 type FormCells = Map<FormType, Map<number, FormCell>>;
@@ -87,51 +83,6 @@ export function TeamLeaderFormsPopup({
   );
 }
 
-function useTeamLeaderForms(teamLeader: DirectoryTeamLeader) {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const run = async () => {
-      const uids = [teamLeader.uid];
-      const menteeUids = teamLeader.mentee_uids ?? [];
-      const [wahf, wpl, mcf, names] = await Promise.all([
-        backendPost<WahfRow[]>("/api/form-logs/whaf/by-uids", { uids }),
-        backendPost<WplRow[]>("/api/form-logs/wpl/by-uids", { uids }),
-        backendPost<McfRow[]>("/api/form-logs/mcf/by-uids", { uids, field: "mentor_uid" }),
-        menteeUids.length ? backendPost<Record<string, string>>("/api/users/scholar-names", { uids: menteeUids }) : null,
-      ]);
-      if (cancelled) return;
-      if (!wahf.ok || !wpl.ok || !mcf.ok) {
-        setState({ status: "error" });
-        return;
-      }
-      // A missing name only costs the label, so fall back to the UID rather than fail.
-      const nameByUid = names?.ok ? names.data : {};
-      const mentees: MenteeRow[] = menteeUids.map((menteeUid) => ({
-        scholar_uid: menteeUid,
-        first_name: nameByUid[menteeUid] ?? `UID ${menteeUid}`,
-        last_name: null,
-        fd_required: null,
-        ss_required: null,
-      }));
-      setState({ status: "ready", forms: { wahf: wahf.data, wpl: wpl.data, mcf: mcf.data, mentees } });
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [teamLeader, attempt]);
-
-  const retry = () => {
-    setState({ status: "loading" });
-    setAttempt((n) => n + 1);
-  };
-
-  return { state, retry };
-}
-
 function dueDay(deadline: Date | null): string | null {
   return deadline ? formatSubmittedDay(deadline.toISOString()) : null;
 }
@@ -139,7 +90,7 @@ function dueDay(deadline: Date | null): string | null {
 function TeamLeaderFormsContent({ selection }: { selection: TeamLeaderSelection }) {
   const { person, teamLeader } = selection;
   const { state, retry } = useTeamLeaderForms(teamLeader);
-  const currentCampusWeek = useMemo(() => dateToCampusWeek(new Date()), []);
+  const currentCampusWeek = dateToCampusWeek(useMinuteNow());
 
   return (
     <>
@@ -274,8 +225,8 @@ function SemesterForms({
           </h3>
           {week === currentCampusWeek && (
             <p className="text-sm text-info">
-              In progress · WAHF due {dueDay(getWhafDeadlineForWeek(week))}, WPL and MCF due{" "}
-              {dueDay(getMcfWplDeadlineForWeek(week))}
+              In progress · WAHF due {dueDay(formDeadline("WAHF", week))}, WPL and MCF due{" "}
+              {dueDay(formDeadline("WPL", week))}
             </p>
           )}
         </div>
@@ -324,7 +275,7 @@ function tabStatusesFor(cells: FormCells, week: number): Partial<Record<FormType
 }
 
 function emptyFormLabel(formType: "WAHF" | "WPL", week: number, notYetDue: boolean): string {
-  const deadline = formType === "WAHF" ? getWhafDeadlineForWeek(week) : getMcfWplDeadlineForWeek(week);
+  const deadline = formDeadline(formType, week);
   const due = notYetDue ? dueDay(deadline) : null;
   return due ? `${formType} for week ${week} is due ${due}.` : `No ${formType} was submitted for week ${week}.`;
 }
@@ -402,11 +353,12 @@ function SemesterGrid({
   cells: FormCells;
   onPick: (week: number, formType: FormType) => void;
 }) {
-  const selectedHeaderRef = useRef<HTMLSpanElement>(null);
-
   // Phones show a few weeks at a time; start with the selected week in view.
-  useEffect(() => {
-    selectedHeaderRef.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  const scrolledOnOpen = useRef(false);
+  const selectedHeaderRef = useCallback((node: HTMLSpanElement | null) => {
+    if (!node || scrolledOnOpen.current) return;
+    scrolledOnOpen.current = true;
+    node.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, []);
 
   return (

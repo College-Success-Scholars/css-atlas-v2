@@ -14,7 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import type { PersonalClientProps, WahfRow, McfRow, WplRow, MenteeRow } from "@/lib/types/supabase"
+import type { PersonalClientProps, WahfRow, McfRow, WplRow } from "@/lib/types/supabase"
+import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
 import {
   computeWeekOptions,
   getFormStatusForWeek,
@@ -60,7 +61,16 @@ type DialogState = {
   initialFormType: FormType
 } | null
 
-export function PersonalClient({ profile, wahf, mcf, wpl, mentees, currentCampusWeek }: PersonalClientProps) {
+export function PersonalClient({
+  profile,
+  wahf,
+  mcf,
+  wpl,
+  mentees,
+  currentCampusWeek,
+  assignments,
+  showFormTracking = true,
+}: PersonalClientProps) {
   const dialogSessionRef = useRef(0)
   const [dialogState, setDialogState] = useState<DialogState>(null)
 
@@ -117,7 +127,9 @@ export function PersonalClient({ profile, wahf, mcf, wpl, mentees, currentCampus
         </h1>
       </div>
 
-      {currentCampusWeek == null ? (
+      {assignments}
+
+      {!showFormTracking ? null : currentCampusWeek == null ? (
         <YearNotStartedState variant="full" />
       ) : (
         <>
@@ -307,9 +319,9 @@ function HistoryWeekBlock({
 }: {
   weekNum: number
   label: string
-  wahf: WahfRow[]
-  mcf: McfRow[]
-  wpl: WplRow[]
+  wahf: readonly WahfRow[]
+  mcf: readonly McfRow[]
+  wpl: readonly WplRow[]
   menteeCount: number
   currentCampusWeek: number | null
   onView: (formType: FormType) => void
@@ -430,10 +442,10 @@ function FormDetailDialog({
 }: {
   state: DialogState
   weekOptions: WeekOption[]
-  wahf: WahfRow[]
-  mcf: McfRow[]
-  wpl: WplRow[]
-  mentees: MenteeRow[]
+  wahf: readonly WahfRow[]
+  mcf: readonly McfRow[]
+  wpl: readonly WplRow[]
+  mentees: ReadonlyArray<MenteeRow>
   menteeCount: number
   currentCampusWeek: number | null
   onClose: () => void
@@ -483,10 +495,10 @@ function FormDetailDialogContent({
   initialFormType: FormType
   weeks: number[]
   onNavigateWeek: (campusWeek: number) => void
-  wahf: WahfRow[]
-  mcf: McfRow[]
-  wpl: WplRow[]
-  mentees: MenteeRow[]
+  wahf: readonly WahfRow[]
+  mcf: readonly McfRow[]
+  wpl: readonly WplRow[]
+  mentees: ReadonlyArray<MenteeRow>
   menteeCount: number
   currentCampusWeek: number | null
 }) {

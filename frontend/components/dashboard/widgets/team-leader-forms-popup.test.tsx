@@ -3,8 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TeamLeaderFormsPopup, type TeamLeaderSelection } from "./team-leader-forms-popup";
 
-const api = vi.hoisted(() => ({ backendPost: vi.fn() }));
-vi.mock("@/lib/client/api-client", () => api);
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+// Route each contract call to a path-keyed fake: GETs by path, POSTs by path and body.
+vi.mock("@/lib/client/api-client", () => ({
+  callEndpoint: (contract: { method: string; path: string }, request?: { body?: unknown }) =>
+    contract.method === "GET" ? api.get(contract.path) : api.post(contract.path, request?.body),
+}));
 
 const selection: TeamLeaderSelection = {
   person: {
@@ -23,7 +27,7 @@ const selection: TeamLeaderSelection = {
 
 // Week 7 is Oct 12–18, week 8 Oct 19–25 and week 9 (current) Oct 26–Nov 1.
 const responses: Record<string, unknown> = {
-  "/api/form-logs/whaf/by-uids": [
+  "/api/form-logs/wahf/by-uids": [
     { id: "w8", created_at: "2026-10-20T15:00:00Z", scholar_name: "Jordan Ellis", tl_meeting_in_person: "Yes", course_changes: "No", assignment_grades: { CMSC351: { "HW 6": "92" }, ENGL101: { "Essay 2": "B+" } }, missed_classes: "None", missed_assignments: "None" },
     { id: "w7", created_at: "2026-10-16T15:00:00Z", scholar_name: "Jordan Ellis", assignment_grades: null, missed_classes: "None", missed_assignments: "None" },
   ],
@@ -52,23 +56,23 @@ describe("TeamLeaderFormsPopup", () => {
     window.matchMedia = vi.fn().mockReturnValue({ addEventListener() {}, removeEventListener() {} });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-28T16:00:00Z"));
-    api.backendPost.mockImplementation(async (path: string) => ({ ok: true, data: responses[path] }));
+    api.post.mockImplementation(async (path: string) => ({ ok: true, data: responses[path] }));
   });
 
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
-    api.backendPost.mockReset();
+    api.post.mockReset();
   });
 
   it("loads the TL's forms once, with MCF read by mentor", async () => {
     const dialog = renderPopup();
     await loaded(dialog);
-    expect(api.backendPost).toHaveBeenCalledWith("/api/form-logs/whaf/by-uids", { uids: ["111"] });
-    expect(api.backendPost).toHaveBeenCalledWith("/api/form-logs/wpl/by-uids", { uids: ["111"] });
-    expect(api.backendPost).toHaveBeenCalledWith("/api/form-logs/mcf/by-uids", { uids: ["111"], field: "mentor_uid" });
-    expect(api.backendPost).toHaveBeenCalledWith("/api/users/scholar-names", { uids: ["201", "202"] });
-    expect(api.backendPost).toHaveBeenCalledTimes(4);
+    expect(api.post).toHaveBeenCalledWith("/api/form-logs/wahf/by-uids", { uids: ["111"] });
+    expect(api.post).toHaveBeenCalledWith("/api/form-logs/wpl/by-uids", { uids: ["111"] });
+    expect(api.post).toHaveBeenCalledWith("/api/form-logs/mcf/by-uids", { uids: ["111"], field: "mentor_uid" });
+    expect(api.post).toHaveBeenCalledWith("/api/users/scholar-names", { uids: ["201", "202"] });
+    expect(api.post).toHaveBeenCalledTimes(4);
   });
 
   it("shows who the team leader is", async () => {
@@ -162,12 +166,12 @@ describe("TeamLeaderFormsPopup", () => {
   });
 
   it("offers a retry when the forms can't load", async () => {
-    api.backendPost.mockImplementation(async (path: string) =>
+    api.post.mockImplementation(async (path: string) =>
       path === "/api/form-logs/wpl/by-uids" ? { ok: false, status: 403, error: "Forbidden" } : { ok: true, data: responses[path] },
     );
     const dialog = renderPopup();
     expect((await within(dialog).findByRole("alert")).textContent).toContain("Couldn't load these forms.");
-    api.backendPost.mockImplementation(async (path: string) => ({ ok: true, data: responses[path] }));
+    api.post.mockImplementation(async (path: string) => ({ ok: true, data: responses[path] }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
     await loaded(dialog);
   });

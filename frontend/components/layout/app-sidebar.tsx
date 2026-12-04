@@ -25,7 +25,7 @@ import { NavUser } from "@/components/layout/nav-user"
 import { getRoleBasedTeams } from "@/components/layout/sidebar-teams"
 import { ProfileSwitcher } from "@/components/dev/profile-switcher"
 import { DevActingBanner } from "@/components/dev/dev-acting-banner"
-import type { DevTestProfileListItem } from "@/lib/server/queries"
+import type { DevTestProfile } from "@css-atlas/shared/contracts/dev"
 import { isDeveloperProfile } from "@/lib/auth"
 import {
   Sidebar,
@@ -44,8 +44,10 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   realProfile?: Record<string, unknown> | null;
   isActingAsTestProfile?: boolean;
   activeTestProfileId?: string | null;
-  testProfiles?: DevTestProfileListItem[];
+  testProfiles?: readonly DevTestProfile[];
   userRole?: UserRole
+  /** Open assignments for the signed-in team leader, shown on the Personal link. */
+  openAssignmentCount?: number
 }
 
 export function AppSidebar({
@@ -54,6 +56,7 @@ export function AppSidebar({
   isActingAsTestProfile = false,
   activeTestProfileId = null,
   testProfiles = [],
+  openAssignmentCount = 0,
   ...props
 }: AppSidebarProps) {
   const roleFields = profile as { app_role?: string | null; program_role?: string | null };
@@ -67,7 +70,7 @@ export function AppSidebar({
   const userRole = resolveUserRole(roleFields);
   const showMemo = canAccessWeeklyMemo(roleFields);
   const showMentees = canAccessMenteeMonitoring(profile);
-  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, isDeveloper)
+  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, isDeveloper, openAssignmentCount)
   const roleNavTeams = getRoleBasedTeams(userRole)
 
   return (

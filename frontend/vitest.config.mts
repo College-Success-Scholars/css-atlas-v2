@@ -1,24 +1,22 @@
-import path from "node:path"
-import react from "@vitejs/plugin-react"
-import { defineConfig } from "vitest/config"
+import path from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+process.env.TZ = "America/New_York";
 
 export default defineConfig({
   plugins: [react()],
   test: {
     environment: "node",
+    // Node 25+ defines its own global localStorage, which hides jsdom's in
+    // `@vitest-environment jsdom` tests. Turn it off so jsdom's storage is used.
+    execArgv: ["--no-experimental-webstorage"],
     globals: true,
-    include: [
-      "lib/**/*.test.ts",
-      "app/**/*.test.ts",
-      "app/**/*.test.tsx",
-      "components/**/*.test.ts",
-      "components/**/*.test.tsx",
-      "../shared/**/*.test.ts",
-    ],
+    include: ["{app,components,lib,hooks}/**/*.test.{ts,tsx}"],
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./"),
+      "@": path.resolve(import.meta.dirname, "./"),
     },
   },
-})
+});

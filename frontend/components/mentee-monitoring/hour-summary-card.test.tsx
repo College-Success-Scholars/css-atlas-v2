@@ -1,11 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import type {
-  HourWeekSummary,
-  ShiftEvidence,
-  WeekTier,
-} from "@/lib/types/mentee-review"
+import type { HourWeekSummary, WeekTier } from "@/lib/types/mentee-review"
+import type { ShiftEvidence } from "@css-atlas/shared/contracts/mentees"
 
 import { HourSummaryCard } from "./hour-summary-card"
 import { TIER_UI } from "./tier-badge"
@@ -228,6 +225,18 @@ describe("HourSummaryCard", () => {
     expect(html).toContain(">2.1h<")
     expect(html).not.toContain("Not scheduled")
     expect(html).toContain('class="flex items-center gap-2 border-t')
+  })
+
+  it("lists open sign-ins as no sign-out and not counted", () => {
+    const html = renderToStaticMarkup(
+      <HourSummaryCard summary={summary({ shifts: [], openSignIns: [{
+        kind: "front_desk", sourceId: "open-1", start: "2026-09-11T19:10:00.000Z",
+      }] })} />,
+    )
+    expect(html).toContain('data-slot="open-sign-ins"')
+    expect(html).toContain(">Fri<")
+    expect(html).toContain("3:10pm – no sign-out")
+    expect(html).toContain("Not counted")
   })
 
   it("fills the bar for a completed target even without a shift assignment", () => {
