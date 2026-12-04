@@ -1,4 +1,5 @@
 /** API response shapes for backend routes (not Postgres table mirrors). */
+import type { ReactNode } from "react"
 import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
 
 import type { WahfFormLogRow, McfFormLogRow, WplFormLogRow } from "@css-atlas/shared/contracts/form-logs"
@@ -41,4 +42,8 @@ export interface PersonalClientProps {
   mentees: ReadonlyArray<MenteeRow>
   /** Campus week from `dateToCampusWeek`; null before Fall start. */
   currentCampusWeek: number | null
+  /** Rendered under the greeting, above the weekly forms (the Assignments section). */
+  assignments?: ReactNode
+  /** False hides the weekly forms and history (an assignment manager with no form submissions). */
+  showFormTracking?: boolean
 }
