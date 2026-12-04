@@ -257,11 +257,21 @@ export function isCoordinator(programRole: string | null | undefined): boolean {
   return (programRole ?? "").toLowerCase().trim() === "coordinator";
 }
 
-/** Memo / form-stats TLs: not scholar, not Coordinator, and `user_roster.status` is enrolled. */
+/** Roster program_role Tutor: paid tutors, who sign in but are not scholars or team leaders. */
+export function isTutor(programRole: string | null | undefined): boolean {
+  return (programRole ?? "").toLowerCase().trim() === "tutor";
+}
+
+/** Memo / form-stats TLs: not scholar, Coordinator or Tutor, and `user_roster.status` is enrolled. */
 export function isTeamLeaderForPerformance(
   u: Pick<MemoUserRow, "program_role" | "status">,
 ): boolean {
-  return !isScholarProgramRole(u.program_role) && !isCoordinator(u.program_role) && isEnrolled(u.status);
+  return (
+    !isScholarProgramRole(u.program_role) &&
+    !isCoordinator(u.program_role) &&
+    !isTutor(u.program_role) &&
+    isEnrolled(u.status)
+  );
 }
 
 /** Roster app_role is often unset; access control reads profiles.app_role. */
