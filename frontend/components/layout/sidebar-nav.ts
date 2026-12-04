@@ -1,4 +1,4 @@
-import { ChartColumn, ClipboardCheck, DoorOpen, Gauge, GraduationCap, Handshake, Home, SquareTerminal, BookUser, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, ChartColumn, ClipboardCheck, DoorOpen, Gauge, GraduationCap, Handshake, Home, SquareTerminal, BookUser, type LucideIcon } from "lucide-react";
 import type { UserRole } from "@/lib/auth";
 
 export type SidebarNavItem = { title: string; url: string; icon: LucideIcon; isActive?: boolean; badge?: number };
@@ -16,6 +16,7 @@ export function getRoleBasedNav(
       return [
         { title: "Home", url: "/dashboard", icon: GraduationCap, isActive: true },
         { title: "Directory", url: "/dashboard/directory", icon: BookUser },
+        { title: "Tutoring", url: "/dashboard/tutoring", icon: BookOpenCheck },
       ];
     case "team-leader":
     case "developer":
@@ -28,6 +29,7 @@ export function getRoleBasedNav(
           icon: ClipboardCheck,
           ...(openAssignmentCount > 0 ? { badge: openAssignmentCount } : {}),
         },
+        { title: "Tutoring", url: "/dashboard/tutoring", icon: BookOpenCheck },
         { title: "Room", url: "/dashboard/room", icon: DoorOpen },
         ...(showMentees ? [{ title: "Mentees", url: "/dashboard/mentee", icon: Handshake }] : []),
         ...(showMemo ? [{ title: "Memo", url: "/dashboard/memo", icon: ChartColumn }] : []),
