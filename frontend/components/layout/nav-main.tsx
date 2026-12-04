@@ -18,6 +18,7 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuAction,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -33,6 +34,7 @@ export function NavMain({
     url: string
     icon: LucideIcon
     isActive?: boolean
+    badge?: number
     items?: {
       title: string
       url: string
@@ -64,6 +66,12 @@ export function NavMain({
                     <span>{item.title}</span>
                   </a>
                 </SidebarMenuButton>
+                {item.badge ? (
+                  <SidebarMenuBadge className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground">
+                    <span className="sr-only">Open assignments: </span>
+                    {item.badge}
+                  </SidebarMenuBadge>
+                ) : null}
                 {item.items?.length ? (
                   <>
                     <CollapsibleTrigger asChild>

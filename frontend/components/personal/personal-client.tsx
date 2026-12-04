@@ -61,7 +61,16 @@ type DialogState = {
   initialFormType: FormType
 } | null
 
-export function PersonalClient({ profile, wahf, mcf, wpl, mentees, currentCampusWeek }: PersonalClientProps) {
+export function PersonalClient({
+  profile,
+  wahf,
+  mcf,
+  wpl,
+  mentees,
+  currentCampusWeek,
+  assignments,
+  showFormTracking = true,
+}: PersonalClientProps) {
   const dialogSessionRef = useRef(0)
   const [dialogState, setDialogState] = useState<DialogState>(null)
 
@@ -118,7 +127,9 @@ export function PersonalClient({ profile, wahf, mcf, wpl, mentees, currentCampus
         </h1>
       </div>
 
-      {currentCampusWeek == null ? (
+      {assignments}
+
+      {!showFormTracking ? null : currentCampusWeek == null ? (
         <YearNotStartedState variant="full" />
       ) : (
         <>
