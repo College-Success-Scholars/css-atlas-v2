@@ -12,8 +12,10 @@ import {
   archiveSession,
   createSession,
   createTutor,
+  createTutorProfile,
   getMine,
   getOverview,
+  getTutorInvite,
   putMine,
   removeSessionScholar,
   updateTutor,
@@ -37,4 +39,8 @@ export const tutoringEndpoints = [
   implement(contract.addSessionScholar, ({ params }) => addSessionScholar(params.id, params.uid)),
 
   implement(contract.removeSessionScholar, ({ params }) => removeSessionScholar(params.id, params.uid)),
+
+  implement(contract.getTutorInvite, () => getTutorInvite()),
+
+  implement(contract.createTutorProfile, ({ body }) => createTutorProfile(body)),
 ];

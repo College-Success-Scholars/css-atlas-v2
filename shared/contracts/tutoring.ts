@@ -6,6 +6,8 @@
  * their weekly availability; scholars list the courses they need and when
  * they are free. The Program Coordinator (a developer) matches them: creates
  * recurring weekly sessions (all held in MMH) and adds scholars to them.
+ * A tutor signs up through the normal login flow, then confirms their name on
+ * /auth/complete-profile, which calls createTutorProfile.
  *
  * Times are program-local (America/New_York) "HH:MM" on 30-minute steps.
  * Weekdays are ISO (Monday = 1 .. Sunday = 7).
@@ -94,6 +96,8 @@ export const tutor = Schema.Struct({
   email: Schema.String,
   courses: Schema.Array(Schema.String),
   active: Schema.Boolean,
+  /** A profile exists whose emails contain this tutor's email. */
+  signed_up: Schema.Boolean,
 });
 export type Tutor = typeof tutor.Type;
 
@@ -224,6 +228,22 @@ export const tutorInput = Schema.Struct({
 });
 export type TutorInput = typeof tutorInput.Type;
 
+const personName = Schema.Trim.check(
+  Schema.isMinLength(1, { message: "is required" }),
+  Schema.isMaxLength(100, { message: "must be 100 characters or fewer" }),
+);
+
+export const tutorProfileInput = Schema.Struct({ first_name: personName, last_name: personName });
+export type TutorProfileInput = typeof tutorProfileInput.Type;
+
+export const tutorProfileOutput = Schema.Struct({ first_name: Schema.String, last_name: Schema.String });
+
+export const tutorInvite = Schema.Struct({
+  /** The active tutor whose email is the caller's, or null when there is none. */
+  tutor: Schema.NullOr(tutorProfileOutput),
+});
+export type TutorInvite = typeof tutorInvite.Type;
+
 export const tutorPatch = Schema.Struct({
   courses: Schema.optional(courseList),
   active: Schema.optional(Schema.Boolean),
@@ -323,4 +343,25 @@ export const removeSessionScholar = endpoint({
   access: "developer",
   params: sessionScholarParams,
   output: sessionScholarOutput,
+});
+
+/** Whether the caller's email is an active tutor's, with the name on file to prefill the sign-up form. */
+export const getTutorInvite = endpoint({
+  method: "GET",
+  path: "/api/tutoring/tutor-profile",
+  access: "authenticated",
+  output: tutorInvite,
+});
+
+/**
+ * Create the caller's Tutor profile (program_role "Tutor", no Scholar ID or cohort).
+ * 409 when the caller already has a profile, 403 when their email is not an active tutor's.
+ */
+export const createTutorProfile = endpoint({
+  method: "POST",
+  path: "/api/tutoring/tutor-profile",
+  access: "authenticated",
+  body: tutorProfileInput,
+  output: tutorProfileOutput,
+  status: 201,
 });

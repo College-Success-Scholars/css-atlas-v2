@@ -31,6 +31,8 @@ import type {
   TimeBlock,
   Tutor,
   TutorInput,
+  TutorInvite,
+  TutorProfileInput,
   TutoringOverview,
   TutoringSemester,
 } from "@css-atlas/shared/contracts/tutoring";
@@ -83,13 +85,14 @@ const fullName = (row: { first_name: string | null; last_name: string | null }, 
 
 const tutorName = (row: Pick<TutorRow, "first_name" | "last_name">) => `${row.first_name} ${row.last_name}`;
 
-const toTutor = (row: TutorRow): Tutor => ({
+const toTutor = (row: TutorRow, signedUp: boolean): Tutor => ({
   id: row.id,
   first_name: row.first_name,
   last_name: row.last_name,
   email: row.email,
   courses: row.courses,
   active: row.active,
+  signed_up: signedUp,
 });
 
 const toBlock = (row: Pick<AvailabilityRow, "weekday" | "start_time" | "end_time">): TimeBlock => ({
@@ -188,6 +191,17 @@ const groupBlocks = (availability: readonly AvailabilityRow[], owner: "tutor_id"
   return byOwner;
 };
 
+/** The lowercase tutor emails that appear in some profile's emails. */
+const signedUpEmails = (tutorEmails: readonly string[]) =>
+  Effect.gen(function* () {
+    if (tutorEmails.length === 0) return new Set<string>();
+    const profiles = yield* rows<{ emails: string[] | null }>((db) =>
+      db.from("profiles").select("emails").overlaps("emails", [...tutorEmails]),
+    );
+    const known = new Set(tutorEmails);
+    return new Set(profiles.flatMap((profile) => (profile.emails ?? []).map((email) => email.trim().toLowerCase())).filter((email) => known.has(email)));
+  });
+
 const bySlot = (x: { weekday: number; start_time: string; tutor_name: string }, y: typeof x) =>
   x.weekday - y.weekday || x.start_time.localeCompare(y.start_time) || x.tutor_name.localeCompare(y.tutor_name);
 
@@ -212,6 +226,7 @@ export const getOverview = (): Effect.Effect<TutoringOverview, ForbiddenError | 
       ),
     ]);
     const { tutorRows, sessionRows, scholarsBySession } = data;
+    const signedUp = yield* signedUpEmails(tutorRows.map((tutor) => tutor.email));
 
     const needers = needs.filter((need) => need.courses.length > 0);
     const names = yield* loadScholarNames([
@@ -266,7 +281,7 @@ export const getOverview = (): Effect.Effect<TutoringOverview, ForbiddenError | 
       coverage: buildCoverage(matchScholars, activeTutors),
       sessions,
       tutors: tutorRows
-        .map(toTutor)
+        .map((row) => toTutor(row, signedUp.has(row.email)))
         .sort((x, y) => x.last_name.localeCompare(y.last_name) || x.first_name.localeCompare(y.first_name)),
     };
   });
@@ -396,7 +411,65 @@ export const createTutor = (input: TutorInput): Effect.Effect<Tutor, ForbiddenEr
     );
     if (!created) return yield* Effect.die(new Error("tutors insert returned no row"));
 
-    return toTutor(created);
+    return toTutor(created, false);
+  });
+
+/** The active tutor whose email is `email`, else null. */
+const activeTutorByEmail = (email: string | null) =>
+  Effect.gen(function* () {
+    const normalized = email?.trim().toLowerCase();
+    if (!normalized) return null;
+    return first(yield* rows<TutorRow>((db) => db.from("tutors").select("*").eq("email", normalized).eq("active", true)));
+  });
+
+/** The name on file when the caller's email is an active tutor's, so sign-up can prefill and offer the tutor form. */
+export const getTutorInvite = (): Effect.Effect<TutorInvite, never, CurrentCaller> =>
+  Effect.gen(function* () {
+    const { email } = yield* CurrentCaller;
+    const tutor = yield* activeTutorByEmail(email);
+    return { tutor: tutor ? { first_name: tutor.first_name, last_name: tutor.last_name } : null };
+  });
+
+/**
+ * Create the caller's Tutor profile. The caller must have no profile yet and an
+ * email that matches an active tutor. The name they confirm is stored on the profile.
+ */
+export const createTutorProfile = (
+  input: TutorProfileInput,
+): Effect.Effect<{ first_name: string; last_name: string }, ForbiddenError | ConflictError, CurrentCaller> =>
+  Effect.gen(function* () {
+    const { userId, email, realProfile } = yield* CurrentCaller;
+    if (realProfile) return yield* new ConflictError({ message: "Profile already exists" });
+    const tutor = yield* activeTutorByEmail(email);
+    if (!tutor || !email) return yield* new ForbiddenError({ reason: "Your email is not on the active tutor list" });
+
+    const { error } = yield* Effect.promise(async () =>
+      getTypedServiceRoleClient()
+        .from("profiles")
+        .insert({
+          id: userId,
+          first_name: input.first_name,
+          last_name: input.last_name,
+          student_id: null,
+          cohort: null,
+          program_role: "Tutor",
+          app_role: null,
+          emails: [email.trim().toLowerCase()],
+          status: null,
+          mentee_count: 0,
+          majors: [],
+          minors: [],
+          teams: [],
+        }),
+    );
+    if (error) {
+      const message = (error as { message?: string }).message ?? "";
+      if (/duplicate key|unique constraint|profiles_pkey/i.test(message)) {
+        return yield* new ConflictError({ message: "Profile already exists" });
+      }
+      return yield* Effect.die(error);
+    }
+    return { first_name: input.first_name, last_name: input.last_name };
   });
 
 export const updateTutor = (
@@ -414,7 +487,7 @@ export const updateTutor = (
         ? first(yield* rows<TutorRow>((db) => db.from("tutors").update(changes).eq("id", id).select("*")))
         : first(yield* rows<TutorRow>((db) => db.from("tutors").select("*").eq("id", id)));
     if (!updated) return yield* new NotFoundError({ resource: "Tutor", id });
-    return toTutor(updated);
+    return toTutor(updated, (yield* signedUpEmails([updated.email])).has(updated.email));
   });
 
 // ---------------------------------------------------------------------------
