@@ -7,11 +7,12 @@
  *
  * - DomainError → the status for its tag, with a message built from its fields
  * - Postgres / PostgREST data errors → 400 with the database message
+ * - schema drift (a missing table/column/function/foreign key) → 503 naming the cause
  * - anything else → 500 "Internal server error" (details are logged only)
  */
 import type { NextFunction, Request, Response } from "express";
 import { isDomainError, type DomainError } from "../utils/domain-error.js";
-import { formatSupabaseError, supabaseErrorStatus } from "../utils/supabase-errors.js";
+import { formatSupabaseError, isSchemaDriftError, supabaseErrorStatus } from "../utils/supabase-errors.js";
 
 const STATUS: Record<DomainError["_tag"], number> = {
   ValidationError: 400,
@@ -45,6 +46,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, next: N
     return;
   }
   const status = supabaseErrorStatus(err);
-  if (status >= 500) console.error("Unhandled error:", err);
+  if (isSchemaDriftError(err)) {
+    console.error(
+      "Schema drift: the database is behind the code. Run `npm run db:check` and apply the missing migration.",
+      err,
+    );
+  } else if (status >= 500) {
+    console.error("Unhandled error:", err);
+  }
   res.status(status).json({ error: formatSupabaseError(err, status) });
 }

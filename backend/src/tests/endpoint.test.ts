@@ -183,6 +183,22 @@ describe("implement — Effect handlers", () => {
     expect(res.body).toEqual({ error: "Internal server error" });
   });
 
+  it("names schema drift (a migration the database lacks) instead of a bare 500", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    // What PostgREST returns when the code names a foreign key the database does not have yet.
+    const pgrst200 = {
+      code: "PGRST200",
+      details: "Searched for a foreign key relationship between 'career_opportunities' and 'profiles'",
+      hint: null,
+      message: "Could not find a relationship between 'career_opportunities' and 'profiles' in the schema cache",
+    };
+    const bound = implement(attendance.getWeekBoard, () => Effect.die(pgrst200));
+    const res = await request(appFor(bound)).get("/api/attendance/week/1?kind=front_desk");
+    expect(res.status).toBe(503);
+    expect(res.body.error).toMatch(/missing a migration/);
+    expect(String(log.mock.calls[0]?.[0])).toMatch(/Schema drift.*npm run db:check/);
+  });
+
   it("rejects, at compile time, handlers it cannot run", () => {
     class Mailer extends Context.Service<Mailer, { send: () => void }>()("Mailer") {}
 

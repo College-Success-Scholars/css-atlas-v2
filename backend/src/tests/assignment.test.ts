@@ -39,11 +39,11 @@ import {
   archiveAssignment,
   buildAssignmentList,
   createAssignment,
-  easternIsoDate,
   listAssignments,
   setAssignmentCompletion,
   updateAssignment,
 } from "../services/assignment.service.js";
+import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 
 const profile = (overrides: Record<string, unknown>) => ({
   id: "auth-user-1",
