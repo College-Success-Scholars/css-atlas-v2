@@ -1044,18 +1044,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "tutoring_availability_semester_id_fkey"
-            columns: ["semester_id"]
-            isOneToOne: false
-            referencedRelation: "semesters"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "tutoring_availability_scholar_uid_fkey"
             columns: ["scholar_uid"]
             isOneToOne: false
             referencedRelation: "user_roster"
             referencedColumns: ["uid"]
+          },
+          {
+            foreignKeyName: "tutoring_availability_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "tutoring_availability_tutor_id_fkey"
@@ -1156,7 +1156,7 @@ export type Database = {
           semester_id: number
           start_time: string
           tutor_id: string
-          weekday?: number
+          weekday: number
         }
         Update: {
           archived_at?: string | null
