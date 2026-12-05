@@ -4,7 +4,7 @@
  *
  * The crowdsourced career opportunities board.
  * Contract: @css-atlas/shared/contracts/opportunities. Table rules (RLS) live in
- * the 20261205000000_career_opportunities migration; this service applies the
+ * the 20261205200000_career_opportunities migration; this service applies the
  * same rules for the effective profile, so a developer's test persona sees and
  * may do what that persona would.
  *
