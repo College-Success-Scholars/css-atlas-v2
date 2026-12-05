@@ -64,7 +64,7 @@ Any journey that reaches the backend (every signed-in page) needs the database t
 snip npm run db:check
 ```
 
-If it reports a migration as not applied, or applied but missing here, stop. Report the journey as blocked on that migration and name the version. Do not debug application code: a 500 or 503 against a database that is behind is expected, not a finding. The backend logs these as `Schema drift: ...` with PostgREST codes such as `PGRST200` (foreign key), `PGRST202` (function), `PGRST204`/`42703` (column) and `PGRST205`/`42P01` (table). `npm run dev` runs the same check first and refuses to start.
+If it fails with a migration not applied, stop. (A warning that the database has a migration this checkout lacks is not a blocker: it came from another branch, and code here still runs.) Report the journey as blocked on that migration and name the version. Do not debug application code: a 500 or 503 against a database that is behind is expected, not a finding. The backend logs these as `Schema drift: ...` with PostgREST codes such as `PGRST200` (foreign key), `PGRST202` (function), `PGRST204`/`42703` (column) and `PGRST205`/`42P01` (table). `npm run dev` runs the same check first and refuses to start when the database is behind.
 
 A branch that adds a migration can be verified signed in only against a database that has it. That means a disposable local stack (`supabase start`, which applies every repo migration) or a shared database after the person who owns it has applied it. Never apply a migration to a shared database to make a journey pass, and never run `supabase migration repair --status reverted` to make a remote-only version go away: it came from another branch, and a later push would apply it twice.
 

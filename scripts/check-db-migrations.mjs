@@ -14,7 +14,11 @@
  * know is behind on purpose (e.g. a local stack), set ATLAS_SKIP_DB_CHECK=1.
  * Exit codes:
  *   0  in step, or nothing to check (no Supabase CLI, project not linked)
- *   1  the database is missing a repo migration, or has one the repo lacks
+ *   1  the database is missing a repo migration (code here would fail on it)
+ *
+ * A database that is ahead (has a migration from another branch that this
+ * checkout lacks) only warns: code here still runs against it, but a
+ * `supabase db push` from here will refuse until that file is merged in.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -108,28 +112,27 @@ function main() {
     );
   }
 
-  if (localOnly.length === 0 && remoteOnly.length === 0) {
+  if (remoteOnly.length > 0) {
+    console.warn(`db:check: ${linkedRef} has migrations this checkout lacks: ${remoteOnly.join(", ")}`);
+    console.warn("  They came from another branch; merge it (usually develop) before running `supabase db push` from here.");
+    console.warn("  Do NOT run `supabase migration repair --status reverted`: a later push would apply them twice.");
+  }
+
+  if (localOnly.length === 0) {
     console.log(`db:check: ${linkedRef} has every migration in supabase/migrations/.`);
     return 0;
   }
 
   console.error(`db:check FAILED for linked project ${linkedRef}.`);
-  if (localOnly.length > 0) {
-    console.error(`\n  Not applied to the database: ${localOnly.join(", ")}`);
-    console.error("  Code on this branch will fail against it (e.g. PGRST200, 42703). Apply them first:");
-    console.error("    supabase db push --linked --dry-run && supabase db push --linked");
-    const newestApplied = [...remoteOnly, ...appliedVersions(output)].sort().at(-1);
-    const outOfOrder = localOnly.filter((version) => newestApplied && version < newestApplied);
-    if (outOfOrder.length > 0) {
-      console.error(
-        `  ${outOfOrder.join(", ")} sorts before ${newestApplied}, which is already applied. Rename it to a later timestamp or the push will refuse it.`,
-      );
-    }
-  }
-  if (remoteOnly.length > 0) {
-    console.error(`\n  Applied to the database but missing here: ${remoteOnly.join(", ")}`);
-    console.error("  They came from another branch. Merge it (or fetch the files from it) before pushing.");
-    console.error("  Do NOT run `supabase migration repair --status reverted`: a later push would apply them twice.");
+  console.error(`\n  Not applied to the database: ${localOnly.join(", ")}`);
+  console.error("  Code on this branch will fail against it (e.g. PGRST200, 42703). Apply them first:");
+  console.error("    supabase db push --linked --dry-run && supabase db push --linked");
+  const newestApplied = [...remoteOnly, ...appliedVersions(output)].sort().at(-1);
+  const outOfOrder = localOnly.filter((version) => newestApplied && version < newestApplied);
+  if (outOfOrder.length > 0) {
+    console.error(
+      `  ${outOfOrder.join(", ")} sorts before ${newestApplied}, which is already applied. Rename it to a later timestamp or the push will refuse it.`,
+    );
   }
   return 1;
 }
