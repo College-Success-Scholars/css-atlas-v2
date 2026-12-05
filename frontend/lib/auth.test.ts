@@ -57,6 +57,10 @@ describe("resolveUserRole", () => {
     expect(resolveUserRole({ app_role: "coordinator" })).not.toBe("team-leader");
   });
 
+  it("returns tutor for a Tutor program_role without an app_role", () => {
+    expect(resolveUserRole({ program_role: "Tutor", app_role: null })).toBe("tutor");
+  });
+
   it("does not treat null app_role as team-leader", () => {
     expect(resolveUserRole({ program_role: "scholar", app_role: null })).not.toBe("team-leader");
   });
@@ -133,6 +137,7 @@ describe("formatUserRoleLabel", () => {
     expect(formatUserRoleLabel("team-leader")).toBe("Team Leader");
     expect(formatUserRoleLabel("scholar")).toBe("Scholar");
     expect(formatUserRoleLabel("developer")).toBe("Developer");
+    expect(formatUserRoleLabel("tutor")).toBe("Tutor");
     expect(formatUserRoleLabel("default")).toBe("Dashboard");
   });
 });

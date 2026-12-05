@@ -32,10 +32,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function SignUpForm({
+  defaultEmail = "",
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  const [email, setEmail] = useState("");
+}: React.ComponentPropsWithoutRef<"div"> & { defaultEmail?: string }) {
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
