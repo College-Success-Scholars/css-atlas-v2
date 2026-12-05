@@ -56,6 +56,18 @@ snip python3 .agents/skills/verify/scripts/control.py doctor --run-dir .audit/ve
 
 It checks the recorded PID, listener process group, and actual landing response. Inspect `server.log` for startup/configuration errors. Never drive an unrelated process merely because its port answers. Doctor does not validate credentials, backend data, or fixture coverage.
 
+## Database prerequisite
+
+Any journey that reaches the backend (every signed-in page) needs the database to have every migration on the branch. Run this first:
+
+```sh
+snip npm run db:check
+```
+
+If it reports a migration as not applied, or applied but missing here, stop. Report the journey as blocked on that migration and name the version. Do not debug application code: a 500 or 503 against a database that is behind is expected, not a finding. The backend logs these as `Schema drift: ...` with PostgREST codes such as `PGRST200` (foreign key), `PGRST202` (function), `PGRST204`/`42703` (column) and `PGRST205`/`42P01` (table). `npm run dev` runs the same check first and refuses to start.
+
+A branch that adds a migration can be verified signed in only against a database that has it. That means a disposable local stack (`supabase start`, which applies every repo migration) or a shared database after the person who owns it has applied it. Never apply a migration to a shared database to make a journey pass, and never run `supabase migration repair --status reverted` to make a remote-only version go away: it came from another branch, and a later push would apply it twice.
+
 ## Drive
 
 The automated `smoke` command implements [landing-to-login](features/landing.md). For other public journeys use the owned `serve` instance and a fresh named browser. The matching session and namespace below are derived from the run directory's basename:
@@ -99,6 +111,6 @@ Never use `close --all`, `pkill`, or broad deletions. After teardown, verify the
 
 The executable [scripts/control.py](scripts/control.py) owns launch, readiness, public smoke, and server cleanup. `serve` supports `--port` to select a free frontend port and reserves the following port for the absent backend. `smoke` supports `--chrome` for an alternate installed Chrome executable. `doctor` needs only `--run-dir`.
 
-The tested platform is macOS with existing dependencies and environment configuration. Clean-machine dependency installation, a fresh database, authenticated workflows, and other operating systems remain unverified. There is no reproducible local seeded baseline: `supabase/config.toml` refers to a `seed.sql` absent from this checkout. Do not invent seed rows or run migrations to satisfy a journey.
+The tested platform is macOS with existing dependencies and environment configuration. In Linux sandboxes `lsof` may not see listening sockets, so `control.py`'s ownership check fails even when the server is up. There, start Next.js yourself, keep its PID, and drive the same recipe steps with the full `AB` invocation (`--executable-path` pointing at the installed Chrome); record evidence in the same files. Clean-machine dependency installation, a fresh database, authenticated workflows, and other operating systems remain unverified. There is no reproducible local seeded baseline: `supabase/config.toml` refers to a `seed.sql` absent from this checkout. Do not invent seed rows or run migrations to satisfy a journey.
 
 Keep the feature map current through `/maintain-verification-skill`, registered in OpenCode as `pstack-maintain-verification-skill`.
