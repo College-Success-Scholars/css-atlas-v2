@@ -193,22 +193,107 @@ export type Database = {
       }
       career_opportunities: {
         Row: {
+          class_years: string[]
           created_at: string
+          created_by: string | null
+          deadline: string | null
+          deadline_rolling: boolean
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
           id: number
           link: string | null
+          location: string | null
+          majors: string[]
+          organization: string
+          pay_max: number | null
+          pay_min: number | null
+          pay_unit: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tags: string[]
+          title: string
+          type: string
+          updated_at: string
+          work_mode: string | null
         }
         ComputedFields: never
         Insert: {
+          class_years?: string[]
           created_at?: string
+          created_by?: string | null
+          deadline?: string | null
+          deadline_rolling?: boolean
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
           id?: number
           link?: string | null
+          location?: string | null
+          majors?: string[]
+          organization: string
+          pay_max?: number | null
+          pay_min?: number | null
+          pay_unit?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tags?: string[]
+          title: string
+          type?: string
+          updated_at?: string
+          work_mode?: string | null
         }
         Update: {
+          class_years?: string[]
           created_at?: string
+          created_by?: string | null
+          deadline?: string | null
+          deadline_rolling?: boolean
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
           id?: number
           link?: string | null
+          location?: string | null
+          majors?: string[]
+          organization?: string
+          pay_max?: number | null
+          pay_min?: number | null
+          pay_unit?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          type?: string
+          updated_at?: string
+          work_mode?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "career_opportunities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_opportunities_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_opportunities_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_scholar_activity: {
         Row: {
@@ -1442,6 +1527,10 @@ export type Database = {
       is_team_leader_or_above: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      list_roster_majors: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       replace_mentor_mentee_assignments: {
         Args: { p_mentee_uids: string[]; p_mentor_id: string }
