@@ -18,6 +18,11 @@ describe("sidebar role navigation", () => {
     expect(getRoleBasedTeams("scholar")).toEqual([])
   })
 
+  it("shows a tutor Tutoring only", () => {
+    expect(getRoleBasedNav("tutor", false, false).map((item) => item.url)).toEqual(["/dashboard/tutoring"])
+    expect(getRoleBasedTeams("tutor")).toEqual([])
+  })
+
   it("uses Directory rather than the legacy Roster route for eligible roles", () => {
     for (const role of ["scholar", "team-leader", "developer"] as const) {
       const items = getRoleBasedNav(role, false, false)

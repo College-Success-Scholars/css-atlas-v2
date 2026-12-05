@@ -4,8 +4,9 @@
  *
  * Main dashboard page (/dashboard).
  * Renders the role-appropriate dashboard via resolveUserRole(): scholar,
- * team-leader/developer, or default. Scholars and team leaders get the first
- * few "Coming up" items (calendar events; team leaders also see assignments).
+ * tutor (sent to Tutoring), team-leader/developer, or default. Scholars and
+ * team leaders get the first few "Coming up" items (calendar events; team
+ * leaders also see assignments).
  *
  * ## What belongs here
  * - Role detection and dashboard variant selection
@@ -17,6 +18,7 @@
 import { TeamLeaderDashboard } from "@/components/dashboard/roles/team-leader-dashboard";
 import { ScholarDashboard } from "@/components/dashboard/roles/scholar-dashboard";
 import { DefaultDashboard } from "@/components/dashboard/roles/default-dashboard";
+import { redirect } from "next/navigation";
 import { loadComingUp } from "@/components/events/load-coming-up";
 import { getRecentFormSubmissions } from "@/lib/server/data";
 import { getCurrentUser } from "@/lib/server/queries";
@@ -36,6 +38,8 @@ export default async function Page() {
     first_name?: string | null;
   } | null;
   const role = resolveUserRole(profile);
+
+  if (role === "tutor") redirect("/dashboard/tutoring");
 
   if (role === "scholar") {
     const [entries, comingUp] = await Promise.all([

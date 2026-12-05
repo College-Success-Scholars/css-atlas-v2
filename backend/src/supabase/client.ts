@@ -57,12 +57,28 @@ export function getSupabaseAuthClient(): AppSupabaseClient {
   return authClient;
 }
 
-/** Service-role client for isolated cron jobs that must bypass user-scoped RLS. */
-export function getSupabaseServiceRoleClient(): ServiceSupabaseClient {
+function serviceRoleCredentials(): { url: string; key: string } {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
     throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY env vars");
   }
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return { url, key };
+}
+
+const SERVICE_ROLE_OPTIONS = { auth: { persistSession: false, autoRefreshToken: false } };
+
+/** Service-role client for isolated cron jobs that must bypass user-scoped RLS. */
+export function getSupabaseServiceRoleClient(): ServiceSupabaseClient {
+  const { url, key } = serviceRoleCredentials();
+  return createClient(url, key, SERVICE_ROLE_OPTIONS);
+}
+
+/**
+ * Service-role client typed against `Database`, for services that authorize
+ * the caller themselves and own tables with no client RLS policies (tutoring).
+ */
+export function getTypedServiceRoleClient(): AppSupabaseClient {
+  const { url, key } = serviceRoleCredentials();
+  return createClient<Database>(url, key, SERVICE_ROLE_OPTIONS);
 }
