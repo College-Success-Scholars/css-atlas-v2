@@ -14,6 +14,7 @@
  * - Teams tutoring single-row delete (`deleteTutorReportAction`) via backend `BACKEND_URL`
  * - Tutoring: my courses and availability, tutors, tutor self sign-up, sessions, scholars via backend `BACKEND_URL`
  * - Assignments: create/edit/archive (developers) and private check-off (TL+) via backend `BACKEND_URL`
+ * - Opportunities board: post/edit/remove (anyone signed in) and approve (TL+) via backend `BACKEND_URL`
  * - Validate inputs with Effect Schema (via @css-atlas/shared/contract) before writing to Supabase or calling the backend
  * - Revalidate Next.js cache paths after mutations
  *
@@ -32,9 +33,10 @@ import { createClient } from "@/lib/supabase/server"
 import { callEndpoint } from "@/lib/server/api-client"
 import { deleteTutorReport, upsertAttendanceExcuse } from "@/lib/server/data"
 import { DEV_ACTIVE_PROFILE_COOKIE, hasRoleAtLeast } from "@css-atlas/shared/auth"
-import { Schema, scholarId, validate } from "@css-atlas/shared/contract"
+import { rowId, Schema, scholarId, validate } from "@css-atlas/shared/contract"
 import { upsertExcuse } from "@css-atlas/shared/contracts/attendance"
 import * as assignments from "@css-atlas/shared/contracts/assignments"
+import * as opportunities from "@css-atlas/shared/contracts/opportunities"
 import * as tutoring from "@css-atlas/shared/contracts/tutoring"
 import { createProfile } from "@css-atlas/shared/contracts/auth"
 import { revalidatePath } from "next/cache"
@@ -418,5 +420,66 @@ export async function setSessionScholarAction(id: unknown, uid: unknown, present
   return runTutoringCall(
     () => callEndpoint(present ? tutoring.addSessionScholar : tutoring.removeSessionScholar, { params: parsed.data }),
     "Failed to update the session",
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Opportunities board
+// ---------------------------------------------------------------------------
+
+type OpportunityActionResult = { success: true } | { error: string }
+
+/** Runs one opportunities call, then refreshes the board. */
+async function runOpportunityCall(call: () => Promise<unknown>, fallback: string): Promise<OpportunityActionResult> {
+  try {
+    await call()
+    revalidatePath("/dashboard/opportunities")
+    return { success: true }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : fallback }
+  }
+}
+
+const opportunityIdInput = Schema.Struct({ id: rowId })
+
+/** Post an opportunity: live at once for a team leader, held for review otherwise. */
+export async function createOpportunityAction(input: unknown): Promise<OpportunityActionResult> {
+  const parsed = validate(opportunities.createOpportunity.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.createOpportunity, { body: parsed.data }),
+    "Failed to post opportunity",
+  )
+}
+
+/** Edit your own post. */
+export async function updateOpportunityAction(id: unknown, input: unknown): Promise<OpportunityActionResult> {
+  const parsedId = validate(opportunityIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  const parsed = validate(opportunities.updateOpportunity.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.updateOpportunity, { params: parsedId.data, body: parsed.data }),
+    "Failed to save opportunity",
+  )
+}
+
+/** Remove a post (soft delete). For a team leader on a pending post, this is a rejection. */
+export async function removeOpportunityAction(id: unknown): Promise<OpportunityActionResult> {
+  const parsedId = validate(opportunityIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.removeOpportunity, { params: parsedId.data }),
+    "Failed to remove opportunity",
+  )
+}
+
+/** Approve a pending post (team leaders). */
+export async function approveOpportunityAction(id: unknown): Promise<OpportunityActionResult> {
+  const parsedId = validate(opportunityIdInput, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.approveOpportunity, { params: parsedId.data }),
+    "Failed to approve opportunity",
   )
 }
