@@ -75,6 +75,17 @@ export function mergeProfileWithRoster<T extends ProfileWithRoster>(profile: T):
   return profile;
 }
 
+/**
+ * Program staff (e.g. Jovany, Emmanuel). Their access still comes from
+ * `app_role`; this `program_role` only changes the label they see and makes
+ * them a "view as" target for developers.
+ */
+export const PROGRAM_ADMINISTRATOR_ROLE = "Program Administrator";
+
+export function isProgramAdministrator(programRole: string | null | undefined): boolean {
+  return (programRole ?? "").trim().toLowerCase() === PROGRAM_ADMINISTRATOR_ROLE.toLowerCase();
+}
+
 export function isDeveloperProfile(profile: { app_role?: string | null } | null | undefined): boolean {
   return profile?.app_role === "developer";
 }

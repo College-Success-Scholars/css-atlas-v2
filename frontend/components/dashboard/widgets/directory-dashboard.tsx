@@ -107,7 +107,7 @@ function FacetSelect({
   triggerClassName: string;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-medium">
+    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
       <span className="sr-only">{label}</span>
       <Select value={value || ALL_VALUE} onValueChange={(next) => onChange(next === ALL_VALUE ? "" : next)}>
         <SelectTrigger className={triggerClassName}>
@@ -126,9 +126,7 @@ function FacetSelect({
 
 /**
  * "stacked" renders a full-width, one-per-row grid for the mobile filters sheet.
- * "inline" renders its own real flex row (fixed-width triggers, not w-full) so it can
- * sit alongside the view toggle and sort control in the desktop toolbar without a
- * grid fighting that flexbox for width.
+ * "inline" renders an equal-width row of three for the desktop toolbar.
  */
 function DirectoryFiltersForm({
   filters,
@@ -141,7 +139,7 @@ function DirectoryFiltersForm({
   onChange: (filters: DirectoryFilters) => void;
   layout?: "stacked" | "inline";
 }) {
-  const triggerClassName = layout === "inline" ? "h-11 w-44" : "h-11 w-full";
+  const triggerClassName = `${layout === "inline" ? "" : "h-11 "}w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate`;
   const fields = (
     <>
       <FacetSelect
@@ -171,9 +169,32 @@ function DirectoryFiltersForm({
     </>
   );
   if (layout === "inline") {
-    return <div className="hidden flex-wrap items-center gap-2 md:flex">{fields}</div>;
+    return <div className="hidden min-w-0 flex-1 grid-cols-3 gap-2 md:grid">{fields}</div>;
   }
   return <div className="grid gap-3 sm:grid-cols-3">{fields}</div>;
+}
+
+/** Segmented "Flat list / By team" control, styled as tabs. */
+function ViewTabs({ view, onChange }: { view: DirectoryState["view"]; onChange: (view: DirectoryState["view"]) => void }) {
+  const options = [
+    { value: "flat", label: "Flat list" },
+    { value: "grouped", label: "By team" },
+  ] as const;
+  return (
+    <div role="group" aria-label="Directory view" className="inline-flex h-9 shrink-0 items-center rounded-md bg-muted p-[3px] text-muted-foreground">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={view === option.value}
+          onClick={() => onChange(option.value)}
+          className="h-full cursor-pointer rounded-sm px-2.5 text-xs font-medium whitespace-nowrap transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm sm:px-3 sm:text-sm"
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function directoryMembers(response: DirectoryResponse): ReadonlyArray<DirectoryPerson> {
@@ -470,64 +491,54 @@ export function DirectoryDashboard({ canViewTeamLeaderForms = false, viewerId = 
         />
       </label>
 
-      <div className="flex min-w-0 flex-nowrap items-center gap-1 md:justify-between md:gap-3">
-          <div className="flex min-w-0 flex-nowrap items-center gap-1 md:gap-2">
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button className="h-11 shrink-0 px-2 md:hidden" variant="outline">
-                  <Filter /> Filters{filterCount ? ` (${filterCount})` : ""}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom">
-                <SheetHeader>
-                  <SheetTitle>Filters</SheetTitle>
-                  <SheetDescription>Filter the directory by team, role, or cohort.</SheetDescription>
-                </SheetHeader>
-                <div className="p-4">
-                  <DirectoryFiltersForm filters={filters} facets={facets} onChange={(next) => updateState({ ...state, ...next })} />
-                </div>
-              </SheetContent>
-            </Sheet>
-            <DirectoryFiltersForm filters={filters} facets={facets} onChange={(next) => updateState({ ...state, ...next })} layout="inline" />
-            <div className="inline-flex h-9 shrink-0 overflow-hidden rounded-md border">
-              <Button
-                className="h-9 rounded-none px-2 text-xs sm:px-3 sm:text-sm"
-                size="sm"
-                variant={state.view === "flat" ? "default" : "ghost"}
-                onClick={() => updateState({ ...state, view: "flat" })}
-              >
-                Flat list
+      {/* Below md: one row with a Filters sheet. md to 2xl: filters get their own row. 2xl+: one row. */}
+      <div className="flex flex-col gap-2 2xl:flex-row 2xl:items-center 2xl:gap-3">
+        <DirectoryFiltersForm filters={filters} facets={facets} onChange={(next) => updateState({ ...state, ...next })} layout="inline" />
+        <div className="flex min-w-0 items-center gap-2">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button className="shrink-0 px-2.5 md:hidden" variant="outline">
+                <Filter /> Filters{filterCount ? ` (${filterCount})` : ""}
               </Button>
-              <Button
-                className="h-9 rounded-none border-l px-2 text-xs sm:px-3 sm:text-sm"
-                size="sm"
-                variant={state.view === "grouped" ? "default" : "ghost"}
-                onClick={() => updateState({ ...state, view: "grouped" })}
-              >
-                By team
-              </Button>
-            </div>
+            </SheetTrigger>
+            <SheetContent side="bottom">
+              <SheetHeader>
+                <SheetTitle>Filters</SheetTitle>
+                <SheetDescription>Filter the directory by team, role, or cohort.</SheetDescription>
+              </SheetHeader>
+              <div className="p-4">
+                <DirectoryFiltersForm filters={filters} facets={facets} onChange={(next) => updateState({ ...state, ...next })} />
+              </div>
+            </SheetContent>
+          </Sheet>
+          <ViewTabs view={state.view} onChange={(view) => updateState({ ...state, view })} />
+          <div className="ml-auto flex items-center gap-2">
             <Select value={state.sort} onValueChange={(sort) => updateState({ ...state, sort: sort as DirectoryState["sort"] })}>
-                <SelectTrigger className="h-11 w-auto flex-1 px-2 text-xs sm:w-auto sm:flex-none sm:px-3 sm:text-sm [&>span]:truncate">
-                <span className="text-muted-foreground">Sort:</span>
-                <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
+              <SelectTrigger className="shrink-0 px-2.5 text-xs sm:px-3 sm:text-sm" aria-label="Sort">
+                <span className="hidden text-muted-foreground lg:inline">Sort:</span>
+                {/* Phones show just "A–Z" so the toolbar stays on one row. */}
+                <SelectValue>
+                  <span className="sm:hidden">{state.sort === "asc" ? "A–Z" : "Z–A"}</span>
+                  <span className="hidden sm:inline">{state.sort === "asc" ? "Name A–Z" : "Name Z–A"}</span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 <SelectItem value="asc">Name A–Z</SelectItem>
                 <SelectItem value="desc">Name Z–A</SelectItem>
-                </SelectContent>
+              </SelectContent>
             </Select>
             <Button
               type="button"
               variant="outline"
               aria-pressed={onlyPinned}
               onClick={() => setOnlyPinned((value) => !value)}
-              className={`h-11 shrink-0 cursor-pointer px-2 text-xs sm:px-3 sm:text-sm ${onlyPinned ? PINNED_ACCENT : ""}`}
+              className={`shrink-0 cursor-pointer px-2.5 text-xs sm:px-3 sm:text-sm ${onlyPinned ? PINNED_ACCENT : ""}`}
             >
               <Pin className={onlyPinned ? "fill-current" : undefined} aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">Pinned only ·</span> {pins.loaded ? pins.pinned.length : null}
             </Button>
           </div>
+        </div>
       </div>
 
       {pins.loaded && pins.pinned.length > 0 && (
@@ -554,7 +565,7 @@ export function DirectoryDashboard({ canViewTeamLeaderForms = false, viewerId = 
       {!onlyPinned && loading && !response ? <p className="py-8 text-sm text-muted-foreground">Loading directory...</p> : null}
 
       {!onlyPinned && response && (
-        <h2 className="-mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">All members</h2>
+        <h2 className="-mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">All members</h2>
       )}
 
       {!onlyPinned && response?.view === "flat" && pagination && (
