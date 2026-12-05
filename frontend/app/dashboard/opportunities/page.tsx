@@ -9,6 +9,18 @@ import { OpportunitiesBoard } from "@/components/opportunities/opportunities-boa
 import { callEndpoint } from "@/lib/server/api-client";
 
 export default async function OpportunitiesPage() {
-  const board = await callEndpoint(listOpportunities);
+  // A failed load shows a message in the page instead of taking down the dashboard.
+  const board = await callEndpoint(listOpportunities).catch(() => null);
+  if (!board) {
+    return (
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold">Opportunities</h1>
+        <p role="alert" className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          The opportunities board couldn&apos;t load right now. Try again in a minute, and let a developer know if it
+          keeps happening.
+        </p>
+      </div>
+    );
+  }
   return <OpportunitiesBoard board={board} />;
 }
