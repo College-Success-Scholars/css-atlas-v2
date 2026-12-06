@@ -108,7 +108,6 @@ let cachedFeed: { fetchedAt: number; ics: string } | null = null;
 /** The feed, refetched at most every few minutes. Keeps the last good copy if Google fails. */
 const readFeed = (asOf: Date): Effect.Effect<string | null> =>
   Effect.promise(async () => {
-    if (!PROGRAM_CALENDAR_ID) return null;
     if (cachedFeed && asOf.getTime() - cachedFeed.fetchedAt < CACHE_MS) return cachedFeed.ics;
     const ics = await fetch(FEED_URL)
       .then((response) => (response.ok ? response.text() : null))

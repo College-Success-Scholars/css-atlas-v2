@@ -14,11 +14,9 @@ import { formatDueDate } from "@/components/assignments/format"
 
 export type ComingUpItem = {
   key: string
-  /** What. */
   title: string
   /** When, e.g. "Thu, Dec 10 · 6:00 PM – 8:00 PM". Null for an assignment with no event. */
   when: string | null
-  /** Where. */
   location: string | null
   /** Where a click goes: the RSVP form, or the event's link. */
   href: string | null

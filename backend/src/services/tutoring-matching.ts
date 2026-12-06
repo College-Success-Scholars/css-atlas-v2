@@ -127,7 +127,7 @@ function matchScholar(
           courses: cover.courses,
           match: cover.match,
           already_on: scholar.sessionIds.has(session.id),
-          reason: `${coverLabel(cover)} · ${slot({ ...session })}`,
+          reason: `${coverLabel(cover)} · ${slot(session)}`,
         },
       ];
     })

@@ -15,6 +15,8 @@
  */
 import { Effect } from "effect";
 import { hasRoleAtLeast } from "@css-atlas/shared/auth";
+import { easternIsoDate } from "@css-atlas/shared/eastern-time";
+import { fieldsOfMajors, type FieldId } from "@css-atlas/shared/fields";
 import {
   CLASS_YEARS,
   OPPORTUNITY_STATUSES,
@@ -31,8 +33,6 @@ import type { ProfilesRow } from "../models/user.model.js";
 import { getSupabaseClient } from "../supabase/client.js";
 import type { Database } from "../supabase/database.types.js";
 import { ForbiddenError, NotFoundError } from "../utils/domain-error.js";
-import { easternIsoDate } from "@css-atlas/shared/eastern-time";
-import { fieldsOfMajors, type FieldId } from "@css-atlas/shared/fields";
 
 type OpportunityRow = Database["public"]["Tables"]["career_opportunities"]["Row"];
 
