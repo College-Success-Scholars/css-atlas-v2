@@ -101,6 +101,7 @@ describe("OpportunitiesBoard", () => {
             opportunity(1, { title: "SWE intern", majors: ["Computing & Data"], fields: ["computing"] }),
             opportunity(2, { title: "Med school scholarship", majors: ["Life & Physical Sciences"], fields: ["life_sciences"] }),
             opportunity(3, { title: "Any-major fellowship" }),
+            opportunity(4, { title: "Unmatched-major post", majors: ["Underwater Basket Weaving"], fields: [] }),
           ],
         })}
       />,
@@ -108,6 +109,7 @@ describe("OpportunitiesBoard", () => {
     expect(screen.getByText("SWE intern")).toBeTruthy()
     expect(screen.getByText("Any-major fellowship")).toBeTruthy()
     expect(screen.queryByText("Med school scholarship")).toBeNull()
+    expect(screen.queryByText("Unmatched-major post")).toBeNull()
     cleanup()
 
     render(
