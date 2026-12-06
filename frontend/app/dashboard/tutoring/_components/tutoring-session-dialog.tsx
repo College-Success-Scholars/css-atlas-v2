@@ -1,6 +1,6 @@
 /**
  * @file tutoring-session-dialog.tsx
- * @module frontend/app/dashboard/teams
+ * @module frontend/app/dashboard/tutoring
  *
  * Session detail for one tutor report, with a confirm step before remove.
  * Callers own the delete path (server action).

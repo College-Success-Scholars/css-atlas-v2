@@ -21,7 +21,7 @@ import {
   tutoringSessionTimeLabel,
 } from "./tutoring-display";
 
-export type TeamsTutoringClientProps = {
+export type TutoringReportsClientProps = {
   basePath: string;
   weekNum: number;
   currentCampusWeek: number | null;
@@ -95,7 +95,7 @@ function ScholarCell({ forms }: { forms: TutorReportWeekRow[] }) {
 
 const selectClassName = "h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
-export function TeamsTutoringClient({ basePath, weekNum, currentCampusWeek, rows, error }: TeamsTutoringClientProps) {
+export function TutoringReportsClient({ basePath, weekNum, currentCampusWeek, rows, error }: TutoringReportsClientProps) {
   const router = useRouter();
   const yearStarted = currentCampusWeek != null;
   const weeks = useMemo(() => campusWeekNumbers(currentCampusWeek), [currentCampusWeek]);
@@ -175,7 +175,7 @@ export function TeamsTutoringClient({ basePath, weekNum, currentCampusWeek, rows
     }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tutoring</h1>
+          <h2 className="text-xl font-semibold tracking-tight">Session reports</h2>
           <p className="mt-1 text-sm text-muted-foreground">{yearStarted ? `Week ${weekNum} · ${formatCampusWeekDateRange(weekNum)}` : "Tutor report forms"}</p>
         </div>
         {yearStarted && (
