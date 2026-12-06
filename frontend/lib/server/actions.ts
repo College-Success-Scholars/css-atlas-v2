@@ -258,7 +258,7 @@ export async function upsertAttendanceExcuseAction(input: unknown) {
 
 const tutorReportIdSchema = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0))
 
-/** Delete one tutor report from the teams tutoring page (TL+; RLS enforced by the backend JWT client). */
+/** Delete one tutor report from the Tutoring page session reports (TL+; RLS enforced by the backend JWT client). */
 export async function deleteTutorReportAction(id: unknown) {
   const parsed = validate(tutorReportIdSchema, id)
   if (!parsed.ok) {
@@ -267,7 +267,7 @@ export async function deleteTutorReportAction(id: unknown) {
 
   try {
     await deleteTutorReport(parsed.data)
-    revalidatePath("/dashboard/teams/tutoring")
+    revalidatePath("/dashboard/tutoring/reports")
     revalidatePath("/dashboard/memo")
     revalidatePath("/dashboard/mentee")
     return { success: true as const }
