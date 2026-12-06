@@ -331,6 +331,7 @@ export type Database = {
           is_active: boolean
           label: string
           last_name: string | null
+          majors: string[]
           mentee_count: number
           mentee_uids: string[]
           program_role: string | null
@@ -349,6 +350,7 @@ export type Database = {
           is_active?: boolean
           label: string
           last_name?: string | null
+          majors?: string[]
           mentee_count?: number
           mentee_uids?: string[]
           program_role?: string | null
@@ -366,6 +368,7 @@ export type Database = {
           is_active?: boolean
           label?: string
           last_name?: string | null
+          majors?: string[]
           mentee_count?: number
           mentee_uids?: string[]
           program_role?: string | null

@@ -1,26 +1,26 @@
 /**
- * @file teams-tutoring-view.tsx
- * @module frontend/app/dashboard/teams
+ * @file reports-view.tsx
+ * @module frontend/app/dashboard/tutoring
  *
- * Server loader for the tutoring teams page. Fetches via BACKEND_URL so Railway
+ * Server loader for the Session reports tab of the Tutoring page. Fetches via BACKEND_URL so Railway
  * production does not depend on NEXT_PUBLIC_BACKEND_URL baked into the client.
  */
 import { redirect } from "next/navigation";
 import { dateToCampusWeek } from "@/lib/format/time";
 import { getTutorReportWeekRows } from "@/lib/server/data";
 import { parseWeekParam } from "@/lib/format/campus-week";
-import { TeamsTutoringClient } from "./teams-tutoring-client";
+import { TutoringReportsClient } from "./reports-client";
 import type { TutorReportWeekRow } from "@css-atlas/shared/contracts/tutor-reports";
 
-export type TeamsTutoringViewProps = {
+export type TutoringReportsViewProps = {
   basePath: string;
   weekParam?: string;
 };
 
-export async function TeamsTutoringView({
+export async function TutoringReportsView({
   basePath,
   weekParam,
-}: TeamsTutoringViewProps) {
+}: TutoringReportsViewProps) {
   const currentCampusWeek = dateToCampusWeek(new Date());
   const yearStarted = currentCampusWeek != null;
   const parsedWeek = parseWeekParam(weekParam);
@@ -41,7 +41,7 @@ export async function TeamsTutoringView({
   }
 
   return (
-    <TeamsTutoringClient
+    <TutoringReportsClient
       basePath={basePath}
       weekNum={weekNum}
       currentCampusWeek={currentCampusWeek}

@@ -38,6 +38,7 @@ const admin = {
   fd_required: 0,
   ss_required: 0,
   teams: [],
+  majors: ["Biology"],
   mentee_count: null,
   user_roster: { mentee_uids: ["117000002"], mentee_count: 1 },
 };
@@ -76,6 +77,7 @@ describe("view as a Program Administrator", () => {
       student_id: "113610431",
       program_role: "Program Administrator",
       first_name: "Jo",
+      majors: ["Biology"],
       mentee_uids: ["117000002"],
     });
   });

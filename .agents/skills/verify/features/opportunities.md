@@ -4,7 +4,7 @@ Everyone signed in shares career opportunities. A scholar's post waits for a tea
 
 ## Sub-features
 
-- `opportunities-list` shows live posts with type, deadline, pay, location, majors and tags; search, type and major filters; past-deadline posts fold behind a small "Show N past deadline" link.
+- `opportunities-list` shows live posts with type, deadline, pay, location, majors and tags; search, type and field filters (the field filter opens on the viewer's own field from their majors, posts open to all majors always show, and `?field=<id>` from `shared/fields.ts` or `all` picks one); past-deadline posts fold behind a small "Show N past deadline" link.
 - `opportunities-post` posts through the `Post opportunity` dialog (title, organization, type, link required).
 - `opportunities-review` lets a team leader approve or reject posts under `Needs review`; a scholar sees their own under `Waiting for review`.
 - `opportunities-manage` lets an author edit or remove their own post; a team leader may remove any post.
@@ -16,7 +16,7 @@ Everyone signed in shares career opportunities. A scholar's post waits for a tea
 
 ## Prerequisites
 
-- `npm run db:check` passes for the target database. The board needs migration `20261205200000_career_opportunities.sql` (table columns, `list_roster_majors()`, and the `career_opportunities_created_by_fkey` foreign key the list query embeds). Without it the API answers 503 and the backend logs `Schema drift` with `PGRST200`.
+- `npm run db:check` passes for the target database. The board needs migration `20261205200000_career_opportunities.sql` (table columns and the `career_opportunities_created_by_fkey` foreign key the list query embeds). Without it the API answers 503 and the backend logs `Schema drift` with `PGRST200`.
 - Two accounts with completed profiles: one with `app_role` team_leader (or above) and one scholar. Posting writes rows, so use a disposable database (local `supabase start`) unless the owner approves writes.
 
 ## Driving it with agent-browser
@@ -32,3 +32,4 @@ Everyone signed in shares career opportunities. A scholar's post waits for a tea
 - Section headings are styled uppercase, so `wait --text` with the mixed-case words can time out; use a snapshot and match `NEEDS REVIEW` or the region name.
 - Date inputs do not take `fill`; leave the deadline empty or set it through the date picker.
 - A scholar usually cannot read other profiles, so "Shared by <name>" may be blank for them. That is RLS, not a bug.
+- Previewing a field as a developer: act as one of the "Scholar · <field>" test personas (migration `20261206120000_dev_persona_majors.sql`), or open `/dashboard/opportunities?field=<id>`.
