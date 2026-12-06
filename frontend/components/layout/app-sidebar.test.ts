@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { BookOpen, ClipboardList, ConciergeBell } from "lucide-react"
-import { getRoleBasedNav } from "./sidebar-nav"
+import { getRoleBasedAdditionalNav, getRoleBasedNav } from "./sidebar-nav"
 import { getRoleBasedTeams } from "./sidebar-teams"
 
 describe("sidebar role navigation", () => {
@@ -29,5 +29,14 @@ describe("sidebar role navigation", () => {
       expect(items).toContainEqual(expect.objectContaining({ title: "Directory", url: "/dashboard/directory" }))
       expect(items).not.toContainEqual(expect.objectContaining({ url: "/dashboard/roster" }))
     }
+  })
+
+  it("groups Room and Hours Benchmark under Additional, not Platform", () => {
+    const platform = getRoleBasedNav("developer", true, true).map((item) => item.title)
+    expect(platform).not.toContain("Room")
+    expect(platform).not.toContain("Hours Benchmark")
+    expect(getRoleBasedAdditionalNav("developer", true).map((item) => item.title)).toEqual(["Room", "Hours Benchmark"])
+    expect(getRoleBasedAdditionalNav("team-leader", false).map((item) => item.title)).toEqual(["Room"])
+    expect(getRoleBasedAdditionalNav("scholar", false)).toEqual([])
   })
 })

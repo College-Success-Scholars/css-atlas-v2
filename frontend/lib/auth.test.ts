@@ -3,6 +3,7 @@ import {
   canAccessCoordinatorView,
   canAccessMenteeMonitoring,
   canAccessWeeklyMemo,
+  formatProfileRoleLabel,
   formatUserRoleLabel,
   hasAssignedMentees,
   resolveUserRole,
@@ -139,5 +140,18 @@ describe("formatUserRoleLabel", () => {
     expect(formatUserRoleLabel("developer")).toBe("Developer");
     expect(formatUserRoleLabel("tutor")).toBe("Tutor");
     expect(formatUserRoleLabel("default")).toBe("Dashboard");
+  });
+});
+
+describe("formatProfileRoleLabel", () => {
+  it("shows Program Administrator for program staff whatever their app_role", () => {
+    for (const app_role of ["team_leader", "developer"]) {
+      expect(formatProfileRoleLabel({ app_role, program_role: "Program Administrator" })).toBe("Program Administrator");
+    }
+  });
+
+  it("falls back to the UI role label", () => {
+    expect(formatProfileRoleLabel({ app_role: "team_leader", program_role: "Team Leader" })).toBe("Team Leader");
+    expect(formatProfileRoleLabel({ app_role: "developer", program_role: "Scholar" })).toBe("Developer");
   });
 });
