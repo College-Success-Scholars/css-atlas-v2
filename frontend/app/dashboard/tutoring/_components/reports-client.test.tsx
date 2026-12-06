@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ deleteTutorReportAction: vi.fn(), refresh: vi.
 vi.mock("@/lib/server/actions", () => ({ deleteTutorReportAction: mocks.deleteTutorReportAction }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: mocks.push }) }));
 vi.mock("@/components/data-display/campus-week-nav", () => ({ CampusWeekUrlNav: () => <nav aria-label="Week navigation" /> }));
-import { TeamsTutoringClient } from "./teams-tutoring-client";
+import { TutoringReportsClient } from "./reports-client";
 
 const rows: TutorReportWeekRow[] = [
   { id: 7, created_at: "2026-09-08T19:14:00.000Z", date: "2026-09-08", tutor_name: "Grace Hopper", scholar_uid: "900000001", start_time: "14:00", end_time: "15:00", courses: ["Math140", "CS 110"], scholar_name: "Ada Lovelace", day_of_week: "Tue" },
@@ -15,11 +15,11 @@ const rows: TutorReportWeekRow[] = [
 ];
 const groupMember: TutorReportWeekRow = { ...rows[0], id: 9, scholar_uid: "900000002", scholar_name: "Katherine Johnson", courses: ["MATH 140", "Bmgt220"] };
 function renderClient(data: TutorReportWeekRow[] | null = rows, overrides = {}) {
-  return render(<TeamsTutoringClient basePath="/dashboard/teams/tutoring" weekNum={2} currentCampusWeek={4} rows={data} error={null} {...overrides} />);
+  return render(<TutoringReportsClient basePath="/dashboard/tutoring/reports" weekNum={2} currentCampusWeek={4} rows={data} error={null} {...overrides} />);
 }
 function openRow(name: RegExp = /Open session: Ada Lovelace/) { fireEvent.click(screen.getByRole("button", { name })); }
 
-describe("TeamsTutoringClient", () => {
+describe("TutoringReportsClient", () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.deleteTutorReportAction.mockReset(); });
   afterEach(cleanup);
 
@@ -27,7 +27,7 @@ describe("TeamsTutoringClient", () => {
     renderClient();
     expect(screen.getByText(/^Week 2 ·/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "This week" }));
-    expect(mocks.push).toHaveBeenCalledWith("/dashboard/teams/tutoring?week=4");
+    expect(mocks.push).toHaveBeenCalledWith("/dashboard/tutoring/reports?week=4");
     expect(screen.queryByRole("button", { name: /Export|Needs review|Fix/ })).toBeNull();
   });
 

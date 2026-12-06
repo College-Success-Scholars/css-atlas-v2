@@ -9,6 +9,11 @@
  * Posts past their deadline fold into a small "expired" link at the bottom,
  * there only so a wrong deadline can be fixed.
  *
+ * The board opens on the viewer's own fields (from their majors), so a
+ * computer science major doesn't scroll past med school scholarships. Posts
+ * open to all majors always show. `?field=` in the URL picks a field, which
+ * is also how a developer previews another field.
+ *
  * Mobile first: one column of cards, filters that wrap.
  */
 import { useState, useTransition } from "react"
@@ -20,6 +25,7 @@ import {
   type OpportunityBoard,
   type OpportunityType,
 } from "@css-atlas/shared/contracts/opportunities"
+import { FIELDS, fieldLabel, isFieldId, type FieldId } from "@css-atlas/shared/fields"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -47,7 +53,7 @@ import {
   WORK_MODE_LABELS,
   deadlineLabel,
   formatPay,
-  matchesMajor,
+  matchesFields,
   matchesSearch,
 } from "./format"
 import { OpportunityFormDialog } from "./opportunity-form-dialog"
@@ -55,11 +61,41 @@ import { OpportunityFormDialog } from "./opportunity-form-dialog"
 type Editing = { mode: "create" } | { mode: "edit"; opportunity: Opportunity } | null
 
 const ALL = "all"
+const MINE = "mine"
+const FIELD_LABELS = FIELDS.map((field) => field.label)
 
-export function OpportunitiesBoard({ board }: { board: OpportunityBoard }) {
+/** "mine" (the viewer's fields), one field, or "all". */
+type FieldChoice = typeof MINE | typeof ALL | FieldId
+
+/** Undecided scholars are exploring, so they open on everything. */
+function defaultFieldChoice(myFields: readonly FieldId[]): FieldChoice {
+  return myFields.some((field) => field !== "undecided") ? MINE : ALL
+}
+
+function parseFieldChoice(value: string | undefined, myFields: readonly FieldId[]): FieldChoice {
+  if (value === ALL || (value === MINE && myFields.length > 0)) return value
+  if (value && isFieldId(value)) return value
+  return defaultFieldChoice(myFields)
+}
+
+function fieldsFor(choice: FieldChoice, myFields: readonly FieldId[]): readonly FieldId[] | null {
+  if (choice === ALL) return null
+  if (choice === MINE) return myFields
+  return [choice]
+}
+
+export function OpportunitiesBoard({ board, initialField }: { board: OpportunityBoard; initialField?: string }) {
   const [search, setSearch] = useState("")
   const [type, setType] = useState<OpportunityType | null>(null)
-  const [major, setMajor] = useState<string | null>(null)
+  const [field, setFieldState] = useState<FieldChoice>(() => parseFieldChoice(initialField, board.my_fields))
+  const setField = (next: FieldChoice) => {
+    setFieldState(next)
+    // Keep the choice in the URL so a preview link can be shared or reloaded.
+    const url = new URL(window.location.href)
+    url.searchParams.set("field", next)
+    window.history.replaceState(null, "", url)
+  }
+  const fieldFilter = fieldsFor(field, board.my_fields)
   const [showExpired, setShowExpired] = useState(false)
   const [editing, setEditing] = useState<Editing>(null)
   // A fresh form state each time the dialog opens.
@@ -71,11 +107,11 @@ export function OpportunitiesBoard({ board }: { board: OpportunityBoard }) {
   const [removing, setRemoving] = useState<Opportunity | null>(null)
 
   const visible = board.opportunities.filter(
-    (o) => matchesSearch(o, search) && (type === null || o.type === type) && matchesMajor(o, major),
+    (o) => matchesSearch(o, search) && (type === null || o.type === type) && matchesFields(o, fieldFilter),
   )
   const live = visible.filter((o) => !o.is_expired)
   const expired = visible.filter((o) => o.is_expired)
-  const filtering = search.trim() !== "" || type !== null || major !== null
+  const filtering = search.trim() !== "" || type !== null || field !== ALL
 
   const renderCard = (opportunity: Opportunity) => (
     <OpportunityCard
@@ -133,15 +169,18 @@ export function OpportunitiesBoard({ board }: { board: OpportunityBoard }) {
             ))}
           </SelectContent>
         </Select>
-        <Select value={major ?? ALL} onValueChange={(value) => setMajor(value === ALL ? null : value)}>
-          <SelectTrigger aria-label="Filter by major" className="w-full sm:w-56">
+        <Select value={field} onValueChange={(value) => setField(parseFieldChoice(value, board.my_fields))}>
+          <SelectTrigger aria-label="Filter by field" className="w-full sm:w-72">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All majors</SelectItem>
-            {board.majors.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
+            {board.my_fields.length > 0 ? (
+              <SelectItem value={MINE}>My field: {board.my_fields.map(fieldLabel).join(" + ")}</SelectItem>
+            ) : null}
+            <SelectItem value={ALL}>All fields</SelectItem>
+            {FIELDS.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -153,7 +192,7 @@ export function OpportunitiesBoard({ board }: { board: OpportunityBoard }) {
       ) : (
         <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
           {filtering
-            ? "Nothing matches these filters."
+            ? "Nothing matches these filters. Try All fields."
             : "No opportunities yet. Know of one? Post it so everyone can find it."}
         </p>
       )}
@@ -178,7 +217,7 @@ export function OpportunitiesBoard({ board }: { board: OpportunityBoard }) {
         key={formKey}
         open={editing !== null}
         opportunity={editing?.mode === "edit" ? editing.opportunity : null}
-        majorOptions={board.majors}
+        majorOptions={FIELD_LABELS}
         canReview={board.can_review}
         onOpenChange={(isOpen) => !isOpen && setEditing(null)}
       />

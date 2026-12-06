@@ -27,10 +27,12 @@ import {
   type OpportunityStatus,
 } from "@css-atlas/shared/contracts/opportunities";
 import { CurrentCaller } from "../context/current-caller.js";
+import type { ProfilesRow } from "../models/user.model.js";
 import { getSupabaseClient } from "../supabase/client.js";
 import type { Database } from "../supabase/database.types.js";
 import { ForbiddenError, NotFoundError } from "../utils/domain-error.js";
 import { easternIsoDate } from "@css-atlas/shared/eastern-time";
+import { fieldsOfMajors, type FieldId } from "@css-atlas/shared/fields";
 
 type OpportunityRow = Database["public"]["Tables"]["career_opportunities"]["Row"];
 
@@ -68,6 +70,7 @@ export function toOpportunity(row: ListedRow, userId: string, today: string): Op
     location: row.location,
     work_mode: oneOf(WORK_MODES, row.work_mode),
     majors: row.majors,
+    fields: fieldsOfMajors(row.majors),
     class_years: row.class_years.flatMap((year) => oneOf(CLASS_YEARS, year) ?? []),
     tags: row.tags,
     status: oneOf(OPPORTUNITY_STATUSES, row.status) ?? "pending",
@@ -98,7 +101,7 @@ export function buildBoard(input: {
   rows: readonly ListedRow[];
   userId: string;
   canReview: boolean;
-  majors: readonly string[];
+  myFields: readonly FieldId[];
   today: string;
 }): OpportunityBoard {
   const all = input.rows.map((row) => toOpportunity(row, input.userId, input.today));
@@ -108,7 +111,7 @@ export function buildBoard(input: {
       .filter((o) => o.status === "pending" && (input.canReview || o.is_mine))
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0)),
     can_review: input.canReview,
-    majors: [...input.majors],
+    my_fields: [...input.myFields],
   };
 }
 
@@ -117,26 +120,28 @@ function isReviewer(profile: { app_role?: string | null } | null): boolean {
   return hasRoleAtLeast(profile?.app_role ?? null, "team_leader");
 }
 
+/** The effective profile's majors (a test persona's own when acting as one). */
+function majorsOf(profile: ProfilesRow | null): string[] {
+  const majors = profile?.["majors"];
+  return Array.isArray(majors) ? majors.filter((m): m is string => typeof m === "string") : [];
+}
+
 export const listOpportunities = (): Effect.Effect<OpportunityBoard, never, CurrentCaller> =>
   Effect.gen(function* () {
     const { userId, profile, asOf } = yield* CurrentCaller;
     const canReview = isReviewer(profile);
     const supabase = getSupabaseClient();
 
-    const [rows, majors] = yield* Effect.all([
-      Effect.promise(async () =>
-        supabase.from("career_opportunities").select(OPPORTUNITY_COLUMNS).is("deleted_at", null),
-      ),
-      Effect.promise(async () => supabase.rpc("list_roster_majors")),
-    ]);
+    const rows = yield* Effect.promise(async () =>
+      supabase.from("career_opportunities").select(OPPORTUNITY_COLUMNS).is("deleted_at", null),
+    );
     if (rows.error) return yield* Effect.die(rows.error);
-    if (majors.error) return yield* Effect.die(majors.error);
 
     return buildBoard({
       rows: rows.data,
       userId,
       canReview,
-      majors: majors.data,
+      myFields: fieldsOfMajors(majorsOf(profile)),
       today: easternIsoDate(asOf),
     });
   });

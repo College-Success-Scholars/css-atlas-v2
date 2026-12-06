@@ -24,7 +24,7 @@ export type EffectiveProfileResult = {
 };
 
 const PROGRAM_ADMIN_SELECT =
-  "id, student_id, program_role, app_role, first_name, last_name, cohort, fd_required, ss_required, teams, mentee_count, user_roster!profiles_student_id_fkey(mentee_uids, mentee_count)";
+  "id, student_id, program_role, app_role, first_name, last_name, cohort, fd_required, ss_required, teams, majors, mentee_count, user_roster!profiles_student_id_fkey(mentee_uids, mentee_count)";
 
 type ProgramAdminRow = Pick<
   Database["public"]["Tables"]["profiles"]["Row"],
@@ -38,6 +38,7 @@ type ProgramAdminRow = Pick<
   | "fd_required"
   | "ss_required"
   | "teams"
+  | "majors"
   | "mentee_count"
 > & {
   user_roster: { mentee_uids: string[] | null; mentee_count: number | null } | null;
@@ -62,6 +63,7 @@ function programAdminAsTestProfile(row: ProgramAdminRow): DevTestProfileRow | nu
     fd_required: row.fd_required,
     ss_required: row.ss_required,
     teams: row.teams ?? [],
+    majors: row.majors ?? [],
     mentee_uids: row.user_roster?.mentee_uids ?? [],
     mentee_count: row.mentee_count ?? row.user_roster?.mentee_count ?? 0,
   };

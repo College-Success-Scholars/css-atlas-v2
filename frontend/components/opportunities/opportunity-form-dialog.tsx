@@ -105,13 +105,13 @@ export function OpportunityFormDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  // Keep a major that is on the post even if no roster entry lists it any more.
+  // Keep a major on an older post even though the picker now lists fields.
   const majorChoices = [...new Set([...majorOptions, ...majors])].sort()
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     if (!allMajors && majors.length === 0) {
-      setError("Pick at least one major, or mark it open to all majors.")
+      setError("Pick at least one field, or mark it open to all majors.")
       return
     }
     const unpaid = payUnit === "unpaid"
@@ -332,7 +332,7 @@ export function OpportunityFormDialog({
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="mb-1.5 text-sm font-medium">Majors</legend>
+            <legend className="mb-1.5 text-sm font-medium">Fields</legend>
             <label htmlFor="opportunity-all-majors" className="flex cursor-pointer items-center gap-2">
               <Checkbox
                 id="opportunity-all-majors"

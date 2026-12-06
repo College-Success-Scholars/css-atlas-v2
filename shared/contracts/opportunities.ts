@@ -12,6 +12,7 @@
  * any post. Removing and rejecting are soft deletes.
  */
 import { endpoint, rowId, Schema, SchemaTransformation } from "../contract.js";
+import { FIELD_IDS } from "../fields.js";
 
 export const OPPORTUNITY_TYPES = [
   "internship",
@@ -96,7 +97,7 @@ export const opportunityInput = Schema.Struct({
   pay_unit: Schema.NullOr(Schema.Literals(PAY_UNITS)),
   location: optionalText(200),
   work_mode: Schema.NullOr(Schema.Literals(WORK_MODES)),
-  /** Empty means open to all majors. */
+  /** Field labels (see shared/fields.ts) or major names. Empty means open to all majors. */
   majors: Schema.Array(label(100)).check(Schema.isMaxLength(30, { message: "can list at most 30 majors" })),
   /** Empty means any class year. */
   class_years: Schema.Array(Schema.Literals(CLASS_YEARS)),
@@ -125,6 +126,8 @@ export const opportunity = Schema.Struct({
   location: Schema.NullOr(Schema.String),
   work_mode: Schema.NullOr(Schema.Literals(WORK_MODES)),
   majors: Schema.Array(Schema.String),
+  /** Fields the post's majors fall in. Empty when it lists no majors (open to all) or none of them match a field. */
+  fields: Schema.Array(Schema.Literals(FIELD_IDS)),
   class_years: Schema.Array(Schema.Literals(CLASS_YEARS)),
   tags: Schema.Array(Schema.String),
   status: Schema.Literals(OPPORTUNITY_STATUSES),
@@ -145,8 +148,8 @@ export const opportunityBoard = Schema.Struct({
   pending: Schema.Array(opportunity),
   /** The caller may approve, reject and remove any post. */
   can_review: Schema.Boolean,
-  /** Majors on the roster, for the form's picker. */
-  majors: Schema.Array(Schema.String),
+  /** Fields of the caller's majors (a test persona's when acting as one); the board opens on these. */
+  my_fields: Schema.Array(Schema.Literals(FIELD_IDS)),
 });
 export type OpportunityBoard = typeof opportunityBoard.Type;
 
