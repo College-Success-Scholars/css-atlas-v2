@@ -11,6 +11,7 @@ import type {
   PayUnit,
   WorkMode,
 } from "@css-atlas/shared/contracts/opportunities"
+import type { FieldId } from "@css-atlas/shared/fields"
 
 export const TYPE_LABELS: Record<OpportunityType, string> = {
   internship: "Internship",
@@ -88,7 +89,10 @@ export function matchesSearch(o: Opportunity, query: string): boolean {
     .includes(q)
 }
 
-/** Open to everyone when it lists no majors. */
-export function matchesMajor(o: Opportunity, major: string | null): boolean {
-  return major === null || o.majors.length === 0 || o.majors.includes(major)
+/**
+ * Shown when no field is picked (null), when the post is open to all majors,
+ * or when it shares a field with the picked ones.
+ */
+export function matchesFields(o: Pick<Opportunity, "fields">, fields: readonly FieldId[] | null): boolean {
+  return fields === null || o.fields.length === 0 || o.fields.some((field) => fields.includes(field))
 }

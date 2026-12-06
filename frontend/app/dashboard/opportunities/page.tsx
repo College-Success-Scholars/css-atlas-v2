@@ -8,7 +8,12 @@ import { listOpportunities } from "@css-atlas/shared/contracts/opportunities";
 import { OpportunitiesBoard } from "@/components/opportunities/opportunities-board";
 import { callEndpoint } from "@/lib/server/api-client";
 
-export default async function OpportunitiesPage() {
+export default async function OpportunitiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ field?: string | string[] }>
+}) {
+  const { field } = await searchParams
   // A failed load shows a message in the page instead of taking down the dashboard.
   const board = await callEndpoint(listOpportunities).catch(() => null);
   if (!board) {
@@ -22,5 +27,5 @@ export default async function OpportunitiesPage() {
       </div>
     );
   }
-  return <OpportunitiesBoard board={board} />;
+  return <OpportunitiesBoard board={board} initialField={typeof field === "string" ? field : undefined} />;
 }
