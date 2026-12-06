@@ -30,6 +30,7 @@ const opportunity = (id: number, overrides: Partial<Opportunity> = {}): Opportun
   location: null,
   work_mode: null,
   majors: [],
+  fields: [],
   class_years: [],
   tags: [],
   status: "approved",
@@ -44,7 +45,7 @@ const board = (overrides: Partial<OpportunityBoard> = {}): OpportunityBoard => (
   opportunities: [],
   pending: [],
   can_review: false,
-  majors: ["Biology", "Computer Science"],
+  my_fields: [],
   ...overrides,
 })
 
@@ -89,6 +90,53 @@ describe("OpportunitiesBoard", () => {
     fireEvent.change(screen.getByLabelText("Search opportunities"), { target: { value: "health" } })
     expect(screen.getByText("NIH research")).toBeTruthy()
     expect(screen.queryByText("Bank analyst")).toBeNull()
+  })
+
+  it("opens on the viewer's field, keeps all-majors posts, and can show every field", () => {
+    render(
+      <OpportunitiesBoard
+        board={board({
+          my_fields: ["computing"],
+          opportunities: [
+            opportunity(1, { title: "SWE intern", majors: ["Computing & Data"], fields: ["computing"] }),
+            opportunity(2, { title: "Med school scholarship", majors: ["Life & Physical Sciences"], fields: ["life_sciences"] }),
+            opportunity(3, { title: "Any-major fellowship" }),
+          ],
+        })}
+      />,
+    )
+    expect(screen.getByText("SWE intern")).toBeTruthy()
+    expect(screen.getByText("Any-major fellowship")).toBeTruthy()
+    expect(screen.queryByText("Med school scholarship")).toBeNull()
+    cleanup()
+
+    render(
+      <OpportunitiesBoard
+        initialField="all"
+        board={board({
+          my_fields: ["computing"],
+          opportunities: [opportunity(2, { title: "Med school scholarship", fields: ["life_sciences"] })],
+        })}
+      />,
+    )
+    expect(screen.getByText("Med school scholarship")).toBeTruthy()
+  })
+
+  it("previews another field from the URL", () => {
+    render(
+      <OpportunitiesBoard
+        initialField="life_sciences"
+        board={board({
+          my_fields: ["computing"],
+          opportunities: [
+            opportunity(1, { title: "SWE intern", fields: ["computing"] }),
+            opportunity(2, { title: "NIH summer research", fields: ["life_sciences"] }),
+          ],
+        })}
+      />,
+    )
+    expect(screen.getByText("NIH summer research")).toBeTruthy()
+    expect(screen.queryByText("SWE intern")).toBeNull()
   })
 
   it("lets a team leader approve a pending post", async () => {

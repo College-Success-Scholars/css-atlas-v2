@@ -9,12 +9,10 @@ const mocks = vi.hoisted(() => ({
   calls: [] as Call[],
   /** Result per terminal call, keyed "table.op"; an op's result may be a queue of results. */
   results: {} as Record<string, { data: unknown; error: unknown } | { data: unknown; error: unknown }[]>,
-  rpc: { data: ["Biology", "Computer Science"] as unknown, error: null as unknown },
 }));
 
 vi.mock("../supabase/client.js", () => ({
   getSupabaseClient: () => ({
-    rpc: async () => mocks.rpc,
     from: (table: string) => {
       const call: Call = { table, op: "select", filters: [] };
       mocks.calls.push(call);
@@ -138,7 +136,7 @@ describe("buildBoard", () => {
       ],
       userId: "me",
       canReview: false,
-      majors: [],
+      myFields: [],
       today,
     });
     expect(board.opportunities.map((o) => [o.id, o.is_expired])).toEqual([
@@ -152,27 +150,34 @@ describe("buildBoard", () => {
 
   it("shows a scholar only their own pending posts", () => {
     const rows = [row(1, { status: "pending", created_by: "me" }), row(2, { status: "pending" })];
-    const mine = buildBoard({ rows, userId: "me", canReview: false, majors: [], today });
+    const mine = buildBoard({ rows, userId: "me", canReview: false, myFields: [], today });
     expect(mine.pending.map((o) => o.id)).toEqual([1]);
     expect(mine.opportunities).toEqual([]);
 
-    const reviewer = buildBoard({ rows, userId: "me", canReview: true, majors: [], today });
+    const reviewer = buildBoard({ rows, userId: "me", canReview: true, myFields: [], today });
     expect(reviewer.pending.map((o) => o.id)).toEqual([1, 2]);
   });
 
   it("marks the caller's own posts and names the poster", () => {
-    const board = buildBoard({ rows: [row(1, { created_by: "me" })], userId: "me", canReview: false, majors: [], today });
+    const board = buildBoard({ rows: [row(1, { created_by: "me" })], userId: "me", canReview: false, myFields: [], today });
     expect(board.opportunities[0]).toMatchObject({ is_mine: true, posted_by_name: "Ana Lee" });
   });
 });
 
 describe("listOpportunities", () => {
-  it("lists live rows only and returns roster majors", async () => {
-    mocks.results["career_opportunities.select"] = { data: [row(1)], error: null };
-    const exit = await run(listOpportunities(), scholar);
+  it("lists live rows only and opens on the caller's fields", async () => {
+    mocks.results["career_opportunities.select"] = {
+      data: [row(1, { majors: ["Computing & Data", "Biological Sciences"] })],
+      error: null,
+    };
+    const csScholar: Caller = { ...scholar, profile: profile({ majors: ["Computer Science", "Econonics"] }) };
+    const exit = await run(listOpportunities(), csScholar);
     expect(exit).toEqual(
-      Exit.succeed(expect.objectContaining({ can_review: false, majors: ["Biology", "Computer Science"] })),
+      Exit.succeed(expect.objectContaining({ can_review: false, my_fields: ["computing", "business"] })),
     );
+    if (Exit.isSuccess(exit)) {
+      expect(exit.value.opportunities[0]?.fields).toEqual(["computing", "life_sciences"]);
+    }
     expect(mocks.calls[0]?.filters).toContainEqual(["is", "deleted_at", null]);
   });
 });
