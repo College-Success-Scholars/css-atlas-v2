@@ -3,6 +3,7 @@ import {
   canAccessCoordinatorView,
   canAccessMenteeMonitoring,
   canAccessWeeklyMemo,
+  formatProfileRoleLabel,
   formatUserRoleLabel,
   hasAssignedMentees,
   resolveUserRole,
@@ -55,6 +56,10 @@ describe("resolveUserRole", () => {
   it("maps coordinator to default until the shared ladder includes it", () => {
     expect(resolveUserRole({ app_role: "coordinator" })).toBe("default");
     expect(resolveUserRole({ app_role: "coordinator" })).not.toBe("team-leader");
+  });
+
+  it("returns tutor for a Tutor program_role without an app_role", () => {
+    expect(resolveUserRole({ program_role: "Tutor", app_role: null })).toBe("tutor");
   });
 
   it("does not treat null app_role as team-leader", () => {
@@ -133,6 +138,20 @@ describe("formatUserRoleLabel", () => {
     expect(formatUserRoleLabel("team-leader")).toBe("Team Leader");
     expect(formatUserRoleLabel("scholar")).toBe("Scholar");
     expect(formatUserRoleLabel("developer")).toBe("Developer");
+    expect(formatUserRoleLabel("tutor")).toBe("Tutor");
     expect(formatUserRoleLabel("default")).toBe("Dashboard");
+  });
+});
+
+describe("formatProfileRoleLabel", () => {
+  it("shows Program Administrator for program staff whatever their app_role", () => {
+    for (const app_role of ["team_leader", "developer"]) {
+      expect(formatProfileRoleLabel({ app_role, program_role: "Program Administrator" })).toBe("Program Administrator");
+    }
+  });
+
+  it("falls back to the UI role label", () => {
+    expect(formatProfileRoleLabel({ app_role: "team_leader", program_role: "Team Leader" })).toBe("Team Leader");
+    expect(formatProfileRoleLabel({ app_role: "developer", program_role: "Scholar" })).toBe("Developer");
   });
 });

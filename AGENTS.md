@@ -44,3 +44,10 @@ npm run guardrails -w @css-atlas/frontend
 ## Adding or changing an API endpoint
 
 Endpoints are contract-backed. Describe the endpoint once in `shared/contracts/<domain>.ts`, bind a handler with `implement()` in the controller, and call it from the frontend with `callEndpoint()`. Reference implementation: `shared/contracts/attendance.ts` + `backend/src/controllers/attendance-week.controller.ts`. New services return `Effect.Effect<Output, DomainError, CurrentCaller>` (reference: `upsertExcuse` in `backend/src/services/attendance-week.service.ts`). Full rules: `docs/dev/backend/src/controllers/README.md`.
+
+## Database migrations
+
+Code and the database it runs against must agree. Before running the app or verifying a branch, run `npm run db:check` (`npm run dev` runs it first). If it lists a migration as not applied, apply it before debugging anything, or report it as the blocker. Errors with `PGRST200`, `PGRST202`, `PGRST204`, `PGRST205`, `42703`, `42P01` or `42883` (logged as `Schema drift`) mean a migration is missing, not that the code is wrong.
+
+- A new migration's timestamp must sort after every version already applied to production, including versions from other open branches (`supabase migration list --linked`).
+- Never run `supabase migration repair --status reverted` to clear a remote-only version. It came from another branch; merge that branch or fetch its file instead.

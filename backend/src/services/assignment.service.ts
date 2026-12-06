@@ -17,7 +17,7 @@
  */
 import { Effect } from "effect";
 import { isDeveloperProfile } from "@css-atlas/shared/auth";
-import { getEasternDateParts } from "@css-atlas/shared/eastern-time";
+import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 import type { Assignment, AssignmentInput, AssignmentList } from "@css-atlas/shared/contracts/assignments";
 import { CurrentCaller } from "../context/current-caller.js";
 import { getSupabaseClient } from "../supabase/client.js";
@@ -31,12 +31,6 @@ type ListedRow = Pick<
   AssignmentRow,
   "id" | "title" | "form_url" | "message" | "due_date" | "audience_teams" | "created_at"
 >;
-
-/** "YYYY-MM-DD" for the program-local (America/New_York) day containing `asOf`. */
-export function easternIsoDate(asOf: Date): string {
-  const { year, month, day } = getEasternDateParts(asOf);
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
 
 /** Empty audience means every team leader; otherwise any shared team. */
 export function isInAudience(audienceTeams: readonly string[], myTeams: readonly string[]): boolean {

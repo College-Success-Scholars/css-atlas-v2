@@ -28,9 +28,9 @@ describe("resolveDashboardBreadcrumb", () => {
       { label: "Dashboard", href: "/dashboard" },
       { label: "Mentees" },
     ]);
-    expect(resolveDashboardBreadcrumb("/dashboard/internship-board")).toEqual([
+    expect(resolveDashboardBreadcrumb("/dashboard/opportunities")).toEqual([
       { label: "Dashboard", href: "/dashboard" },
-      { label: "Internship Board" },
+      { label: "Opportunities" },
     ]);
     expect(resolveDashboardBreadcrumb("/dashboard/events")).toEqual([
       { label: "Dashboard", href: "/dashboard" },

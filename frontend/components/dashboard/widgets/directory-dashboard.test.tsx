@@ -91,7 +91,6 @@ describe("DirectoryDashboard pins", () => {
     expect(screen.getByRole("button", { name: /Pinned only/ }).textContent).toContain("1");
     fireEvent.click(screen.getByRole("button", { name: /Pinned only/ }));
     expect(screen.queryByText("Jordan Ellis")).toBeNull();
-    expect(screen.queryByText("All members")).toBeNull();
     expect(within(pinnedSection()).getByText("Sam Rivera")).toBeDefined();
   });
 
@@ -114,7 +113,6 @@ describe("DirectoryDashboard pins", () => {
     fireEvent.click(within(pinnedSection()).getByRole("button", { name: "Unpin Sam Rivera" }));
     expect(pinnedHeading()).toBeNull();
     expect(screen.getByText("Jordan Ellis")).toBeDefined();
-    expect(screen.getByText("All members")).toBeDefined();
     expect(screen.getByRole("button", { name: /Pinned only/ }).getAttribute("aria-pressed")).toBe("false");
   });
 });

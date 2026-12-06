@@ -12,13 +12,15 @@
     "npm": ">=11"
   },
   "scripts": {
-    "predev": "npm run build -w @css-atlas/shared",
+    "predev": "npm run db:check && npm run build -w @css-atlas/shared",
+    "db:check": "node scripts/check-db-migrations.mjs",
     "dev": "concurrently -k -n shared,backend,frontend -c blue,green,magenta \"npm run watch -w @css-atlas/shared\" \"npm run dev -w @css-atlas/backend\" \"npm run dev -w @css-atlas/frontend\"",
     "build": "npm run build -w @css-atlas/shared && npm run build -w @css-atlas/backend -w @css-atlas/frontend",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "guardrails": "npm run guardrails --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "hygiene": "syncpack lint && knip --exclude exports,types",
     "docs:rewrite-links": "node scripts/docs-rewrite-links.mjs",
     "docs:copy-api": "node scripts/docs-copy-api-md.mjs",
