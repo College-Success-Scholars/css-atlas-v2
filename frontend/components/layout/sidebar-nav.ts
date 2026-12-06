@@ -31,7 +31,6 @@ export function getRoleBasedNav(
           icon: ClipboardCheck,
           ...(openAssignmentCount > 0 ? { badge: openAssignmentCount } : {}),
         },
-        { title: "Tutoring", url: "/dashboard/tutoring", icon: BookOpenCheck },
         { title: "Opportunities", url: "/dashboard/opportunities", icon: Briefcase },
         ...(showMentees ? [{ title: "Mentees", url: "/dashboard/mentee", icon: Handshake }] : []),
         ...(showMemo ? [{ title: "Memo", url: "/dashboard/memo", icon: ChartColumn }] : []),
