@@ -53,6 +53,7 @@ export const devTestProfile = Schema.Struct({
   teams: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
   mentee_uids: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
   mentee_count: Schema.optional(Schema.NullOr(Schema.Number)),
+  majors: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
 });
 export type DevTestProfile = typeof devTestProfile.Type;
 
