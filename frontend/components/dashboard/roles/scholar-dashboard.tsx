@@ -11,13 +11,18 @@ import { YearNotStartedState } from "@/components/dashboard/widgets/year-not-sta
 import { isCollectionYearStarted } from "@/lib/format/time"
 import type { CurrentUserResponse } from "@/lib/server/queries"
 import type { RecentFormSubmission } from "@css-atlas/shared/contracts/form-logs"
+import { ComingUpList } from "@/components/events/coming-up-list"
+import type { ComingUpItem } from "@/components/events/coming-up"
 
 export function ScholarDashboard({
   me,
   entries,
+  comingUp = [],
 }: {
   me: CurrentUserResponse | null
   entries: readonly RecentFormSubmission[]
+  /** First few "Coming up" items. */
+  comingUp?: readonly ComingUpItem[]
 }) {
   const profile = me?.profile as { first_name?: string; last_name?: string } | null | undefined
   const firstName = profile?.first_name ?? me?.user?.email?.split('@')[0] ?? '';
@@ -55,6 +60,8 @@ export function ScholarDashboard({
           <h1 className="text-3xl font-bold tracking-tight">Welcome, {firstName} {lastName}</h1>
         </div>
       </div>
+
+      <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
 
       {!yearStarted ? (
         <YearNotStartedState variant="full" />

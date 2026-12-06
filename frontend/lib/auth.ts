@@ -19,11 +19,11 @@
  *   requireCoordinatorOrAbove, requireDeveloper)
  */
 
-import { hasRoleAtLeast, isDeveloperProfile } from "@css-atlas/shared/auth";
+import { hasRoleAtLeast, isDeveloperProfile, isProgramAdministrator, PROGRAM_ADMINISTRATOR_ROLE } from "@css-atlas/shared/auth";
 
 export { isDeveloperProfile };
 
-export type UserRole = "scholar" | "team-leader" | "developer" | "default";
+export type UserRole = "scholar" | "tutor" | "team-leader" | "developer" | "default";
 
 type ProfileRoleFields = {
   app_role?: string | null;
@@ -94,8 +94,18 @@ export function resolveUserRole(profile: ProfileRoleFields | null | undefined): 
 
   const programRole = (profile.program_role ?? "").toLowerCase();
   if (programRole === "scholar") return "scholar";
+  if (programRole === "tutor") return "tutor";
 
   return "default";
+}
+
+/**
+ * Sidebar subtitle for a profile. Program staff see "Program Administrator"
+ * whatever app_role grants them access.
+ */
+export function formatProfileRoleLabel(profile: ProfileRoleFields | null | undefined): string {
+  if (isProgramAdministrator(profile?.program_role)) return PROGRAM_ADMINISTRATOR_ROLE;
+  return formatUserRoleLabel(resolveUserRole(profile));
 }
 
 /** Human-readable label for dashboard chrome (breadcrumb, sidebar subtitle). */
@@ -103,6 +113,8 @@ export function formatUserRoleLabel(role: UserRole): string {
   switch (role) {
     case "scholar":
       return "Scholar";
+    case "tutor":
+      return "Tutor";
     case "team-leader":
       return "Team Leader";
     case "developer":

@@ -49,6 +49,8 @@ import * as traffic from "@css-atlas/shared/contracts/traffic";
 import type { TrafficSession, WeekEntryCount } from "@css-atlas/shared/contracts/traffic";
 import * as dailyActivity from "@css-atlas/shared/contracts/daily-activity";
 import * as hoursBenchmark from "@css-atlas/shared/contracts/hours-benchmark";
+import * as tutoring from "@css-atlas/shared/contracts/tutoring";
+import type { MyTutoring, TutorInvite, TutoringOverview } from "@css-atlas/shared/contracts/tutoring";
 import * as formLogs from "@css-atlas/shared/contracts/form-logs";
 import type {
   McfFormLogRow,
@@ -233,6 +235,22 @@ export async function upsertAttendanceExcuse(
   excuse: EndpointRequest<typeof attendance.upsertExcuse>["body"]
 ): Promise<ScholarWeekExcuse> {
   return callEndpoint(attendance.upsertExcuse, { body: excuse });
+}
+
+// ---------------------------------------------------------------------------
+// Tutoring matching and scheduling
+// ---------------------------------------------------------------------------
+
+export async function getTutoringOverview(): Promise<TutoringOverview> {
+  return callEndpoint(tutoring.getTutoringOverview);
+}
+
+export async function getTutorInvite(): Promise<TutorInvite> {
+  return callEndpoint(tutoring.getTutorInvite);
+}
+
+export async function getMyTutoring(): Promise<MyTutoring> {
+  return callEndpoint(tutoring.getMyTutoring);
 }
 
 // ---------------------------------------------------------------------------

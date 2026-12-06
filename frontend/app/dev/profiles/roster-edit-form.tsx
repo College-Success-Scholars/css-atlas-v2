@@ -27,6 +27,7 @@ const PROGRAM_ROLE_OPTIONS = [
   "GA",
   "Admin",
   "Program Coordinator",
+  "Program Administrator",
 ] as const;
 
 function csv(values: ReadonlyArray<string> | null): string {

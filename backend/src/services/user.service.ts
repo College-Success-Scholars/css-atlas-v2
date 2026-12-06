@@ -23,6 +23,7 @@
  * - HTTP request/response logic
  * - Authentication (that's auth.controller.ts)
  */
+import { isProgramAdministrator } from "@css-atlas/shared/auth";
 import { getSupabaseClient } from "../supabase/client.js";
 import type { Database } from "../supabase/database.types.js";
 import type {
@@ -257,11 +258,16 @@ export function isCoordinator(programRole: string | null | undefined): boolean {
   return (programRole ?? "").toLowerCase().trim() === "coordinator";
 }
 
-/** Memo / form-stats TLs: not scholar, not Coordinator, and `user_roster.status` is enrolled. */
+/** Memo / form-stats TLs: not scholar, Coordinator or program staff, and `user_roster.status` is enrolled. */
 export function isTeamLeaderForPerformance(
   u: Pick<MemoUserRow, "program_role" | "status">,
 ): boolean {
-  return !isScholarProgramRole(u.program_role) && !isCoordinator(u.program_role) && isEnrolled(u.status);
+  return (
+    !isScholarProgramRole(u.program_role) &&
+    !isCoordinator(u.program_role) &&
+    !isProgramAdministrator(u.program_role) &&
+    isEnrolled(u.status)
+  );
 }
 
 /** Roster app_role is often unset; access control reads profiles.app_role. */

@@ -193,22 +193,107 @@ export type Database = {
       }
       career_opportunities: {
         Row: {
+          class_years: string[]
           created_at: string
+          created_by: string | null
+          deadline: string | null
+          deadline_rolling: boolean
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
           id: number
           link: string | null
+          location: string | null
+          majors: string[]
+          organization: string
+          pay_max: number | null
+          pay_min: number | null
+          pay_unit: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tags: string[]
+          title: string
+          type: string
+          updated_at: string
+          work_mode: string | null
         }
         ComputedFields: never
         Insert: {
+          class_years?: string[]
           created_at?: string
+          created_by?: string | null
+          deadline?: string | null
+          deadline_rolling?: boolean
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
           id?: number
           link?: string | null
+          location?: string | null
+          majors?: string[]
+          organization: string
+          pay_max?: number | null
+          pay_min?: number | null
+          pay_unit?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tags?: string[]
+          title: string
+          type?: string
+          updated_at?: string
+          work_mode?: string | null
         }
         Update: {
+          class_years?: string[]
           created_at?: string
+          created_by?: string | null
+          deadline?: string | null
+          deadline_rolling?: boolean
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
           id?: number
           link?: string | null
+          location?: string | null
+          majors?: string[]
+          organization?: string
+          pay_max?: number | null
+          pay_min?: number | null
+          pay_unit?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          type?: string
+          updated_at?: string
+          work_mode?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "career_opportunities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_opportunities_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_opportunities_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_scholar_activity: {
         Row: {
@@ -246,6 +331,7 @@ export type Database = {
           is_active: boolean
           label: string
           last_name: string | null
+          majors: string[]
           mentee_count: number
           mentee_uids: string[]
           program_role: string | null
@@ -264,6 +350,7 @@ export type Database = {
           is_active?: boolean
           label: string
           last_name?: string | null
+          majors?: string[]
           mentee_count?: number
           mentee_uids?: string[]
           program_role?: string | null
@@ -281,6 +368,7 @@ export type Database = {
           is_active?: boolean
           label?: string
           last_name?: string | null
+          majors?: string[]
           mentee_count?: number
           mentee_uids?: string[]
           program_role?: string | null
@@ -1013,6 +1101,220 @@ export type Database = {
         }
         Relationships: []
       }
+      tutoring_availability: {
+        Row: {
+          end_time: string
+          id: string
+          scholar_uid: string | null
+          semester_id: number
+          start_time: string
+          tutor_id: string | null
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          end_time: string
+          id?: string
+          scholar_uid?: string | null
+          semester_id: number
+          start_time: string
+          tutor_id?: string | null
+          weekday: number
+        }
+        Update: {
+          end_time?: string
+          id?: string
+          scholar_uid?: string | null
+          semester_id?: number
+          start_time?: string
+          tutor_id?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutoring_availability_scholar_uid_fkey"
+            columns: ["scholar_uid"]
+            isOneToOne: false
+            referencedRelation: "user_roster"
+            referencedColumns: ["uid"]
+          },
+          {
+            foreignKeyName: "tutoring_availability_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutoring_availability_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutoring_needs: {
+        Row: {
+          courses: string[]
+          scholar_uid: string
+          semester_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          courses?: string[]
+          scholar_uid: string
+          semester_id: number
+          updated_at?: string
+        }
+        Update: {
+          courses?: string[]
+          scholar_uid?: string
+          semester_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutoring_needs_scholar_uid_fkey"
+            columns: ["scholar_uid"]
+            isOneToOne: false
+            referencedRelation: "user_roster"
+            referencedColumns: ["uid"]
+          },
+          {
+            foreignKeyName: "tutoring_needs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutoring_session_scholars: {
+        Row: {
+          scholar_uid: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          scholar_uid: string
+          session_id: string
+        }
+        Update: {
+          scholar_uid?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutoring_session_scholars_scholar_uid_fkey"
+            columns: ["scholar_uid"]
+            isOneToOne: false
+            referencedRelation: "user_roster"
+            referencedColumns: ["uid"]
+          },
+          {
+            foreignKeyName: "tutoring_session_scholars_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutoring_sessions: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          end_time: string
+          id: string
+          semester_id: number
+          start_time: string
+          tutor_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_time: string
+          id?: string
+          semester_id: number
+          start_time: string
+          tutor_id: string
+          weekday: number
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_time?: string
+          id?: string
+          semester_id?: number
+          start_time?: string
+          tutor_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutoring_sessions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutoring_sessions_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutoring_sessions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutors: {
+        Row: {
+          active: boolean
+          courses: string[]
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          courses?: string[]
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          courses?: string[]
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roster: {
         Row: {
           app_role: string | null
@@ -1228,6 +1530,10 @@ export type Database = {
       is_team_leader_or_above: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      list_roster_majors: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       replace_mentor_mentee_assignments: {
         Args: { p_mentee_uids: string[]; p_mentor_id: string }

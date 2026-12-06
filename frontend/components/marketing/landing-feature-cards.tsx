@@ -37,7 +37,7 @@ const features = [
   {
     title: "Resources & spaces",
     description:
-      "Internship board, room info, and day-to-day tools — in one place.",
+      "Career opportunities, room info, and day-to-day tools — in one place.",
     icon: LayoutGrid,
     highlight: false,
   },

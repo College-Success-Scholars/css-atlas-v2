@@ -75,6 +75,17 @@ export function mergeProfileWithRoster<T extends ProfileWithRoster>(profile: T):
   return profile;
 }
 
+/**
+ * Program staff (e.g. Jovany, Emmanuel). Their access still comes from
+ * `app_role`; this `program_role` only changes the label they see and makes
+ * them a "view as" target for developers.
+ */
+export const PROGRAM_ADMINISTRATOR_ROLE = "Program Administrator";
+
+export function isProgramAdministrator(programRole: string | null | undefined): boolean {
+  return (programRole ?? "").trim().toLowerCase() === PROGRAM_ADMINISTRATOR_ROLE.toLowerCase();
+}
+
 export function isDeveloperProfile(profile: { app_role?: string | null } | null | undefined): boolean {
   return profile?.app_role === "developer";
 }
@@ -116,6 +127,8 @@ export function mapTestProfileToEffectiveRow<T extends Record<string, unknown>>(
     fd_required: testProfile.fd_required ?? realProfile.fd_required ?? null,
     ss_required: testProfile.ss_required ?? realProfile.ss_required ?? null,
     teams: testProfile.teams ?? [],
+    // The persona's own majors, never the developer's (the board opens on the viewer's field).
+    majors: testProfile.majors ?? [],
     mentee_uids: testProfile.mentee_uids ?? [],
     mentee_count: testProfile.mentee_count ?? 0,
     student_id: studentId,
