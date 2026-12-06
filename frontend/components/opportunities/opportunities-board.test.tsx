@@ -117,7 +117,9 @@ describe("OpportunitiesBoard", () => {
         initialField="all"
         board={board({
           my_fields: ["computing"],
-          opportunities: [opportunity(2, { title: "Med school scholarship", fields: ["life_sciences"] })],
+          opportunities: [
+            opportunity(2, { title: "Med school scholarship", majors: ["Life & Physical Sciences"], fields: ["life_sciences"] }),
+          ],
         })}
       />,
     )
@@ -131,8 +133,8 @@ describe("OpportunitiesBoard", () => {
         board={board({
           my_fields: ["computing"],
           opportunities: [
-            opportunity(1, { title: "SWE intern", fields: ["computing"] }),
-            opportunity(2, { title: "NIH summer research", fields: ["life_sciences"] }),
+            opportunity(1, { title: "SWE intern", majors: ["Computing & Data"], fields: ["computing"] }),
+            opportunity(2, { title: "NIH summer research", majors: ["Life & Physical Sciences"], fields: ["life_sciences"] }),
           ],
         })}
       />,
