@@ -36,8 +36,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { resolveUserRole, canAccessWeeklyMemo, canAccessMenteeMonitoring, formatUserRoleLabel, type UserRole } from "@/lib/auth"
-import { getRoleBasedNav } from "@/components/layout/sidebar-nav"
+import { resolveUserRole, canAccessWeeklyMemo, canAccessMenteeMonitoring, formatProfileRoleLabel, type UserRole } from "@/lib/auth"
+import { getRoleBasedAdditionalNav, getRoleBasedNav } from "@/components/layout/sidebar-nav"
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   profile: Record<string, unknown>;
@@ -70,8 +70,9 @@ export function AppSidebar({
   const userRole = resolveUserRole(roleFields);
   const showMemo = canAccessWeeklyMemo(roleFields);
   const showMentees = canAccessMenteeMonitoring(profile);
-  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, isDeveloper, openAssignmentCount)
+  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, openAssignmentCount)
   const roleNavTeams = getRoleBasedTeams(userRole)
+  const roleNavAdditional = getRoleBasedAdditionalNav(userRole, isDeveloper)
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -85,7 +86,7 @@ export function AppSidebar({
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">CSS Atlas</span>
-                  <span className="truncate text-xs">{formatUserRoleLabel(userRole)}</span>
+                  <span className="truncate text-xs">{formatProfileRoleLabel(roleFields)}</span>
                 </div>
               </a>
             </SidebarMenuButton>
@@ -100,6 +101,7 @@ export function AppSidebar({
         )}
         <NavMain items={roleNavMain} />
         {roleNavTeams.length > 0 && <NavTeams teams={roleNavTeams} />}
+        {roleNavAdditional.length > 0 && <NavMain label="Additional" items={roleNavAdditional} />}
       </SidebarContent>
       <SidebarFooter>
         {isDeveloper && testProfiles.length > 0 && (

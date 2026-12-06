@@ -71,7 +71,8 @@ export default async function DashboardLayout({
         testProfiles={testProfiles}
         openAssignmentCount={openAssignmentCount}
       />
-      <SidebarInset>
+      {/* min-w-0 lets wide content (e.g. the directory table) scroll inside its own box instead of widening the page. */}
+      <SidebarInset className="min-w-0">
         <DashboardHeader />
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
           {children}

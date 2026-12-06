@@ -19,7 +19,7 @@
  *   requireCoordinatorOrAbove, requireDeveloper)
  */
 
-import { hasRoleAtLeast, isDeveloperProfile } from "@css-atlas/shared/auth";
+import { hasRoleAtLeast, isDeveloperProfile, isProgramAdministrator, PROGRAM_ADMINISTRATOR_ROLE } from "@css-atlas/shared/auth";
 
 export { isDeveloperProfile };
 
@@ -97,6 +97,15 @@ export function resolveUserRole(profile: ProfileRoleFields | null | undefined): 
   if (programRole === "tutor") return "tutor";
 
   return "default";
+}
+
+/**
+ * Sidebar subtitle for a profile. Program staff see "Program Administrator"
+ * whatever app_role grants them access.
+ */
+export function formatProfileRoleLabel(profile: ProfileRoleFields | null | undefined): string {
+  if (isProgramAdministrator(profile?.program_role)) return PROGRAM_ADMINISTRATOR_ROLE;
+  return formatUserRoleLabel(resolveUserRole(profile));
 }
 
 /** Human-readable label for dashboard chrome (breadcrumb, sidebar subtitle). */
