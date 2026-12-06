@@ -463,8 +463,7 @@ export const createTutorProfile = (
         }),
     );
     if (error) {
-      const message = (error as { message?: string }).message ?? "";
-      if (/duplicate key|unique constraint|profiles_pkey/i.test(message)) {
+      if (/duplicate key|unique constraint|profiles_pkey/i.test(error.message)) {
         return yield* new ConflictError({ message: "Profile already exists" });
       }
       return yield* Effect.die(error);
@@ -498,8 +497,7 @@ export const createSession = (
   input: SessionInput,
 ): Effect.Effect<{ id: string }, ForbiddenError | NotFoundError | ValidationError, CurrentCaller> =>
   Effect.gen(function* () {
-    const role = yield* resolveRole();
-    yield* requireManager(role);
+    yield* requireManager(yield* resolveRole());
     const { userId } = yield* CurrentCaller;
     const semester = yield* activeSemester;
 
