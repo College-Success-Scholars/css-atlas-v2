@@ -564,10 +564,6 @@ export function DirectoryDashboard({ canViewTeamLeaderForms = false, viewerId = 
       {error && <p className="rounded-md border border-destructive/50 p-3 text-sm text-destructive">{error}</p>}
       {!onlyPinned && loading && !response ? <p className="py-8 text-sm text-muted-foreground">Loading directory...</p> : null}
 
-      {!onlyPinned && response && (
-        <h2 className="-mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">All members</h2>
-      )}
-
       {!onlyPinned && response?.view === "flat" && pagination && (
         <section aria-label="Directory results">
           <div className="overflow-x-auto">
