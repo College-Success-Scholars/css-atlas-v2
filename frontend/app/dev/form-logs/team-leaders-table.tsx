@@ -13,6 +13,7 @@ export function TeamLeadersTable({
   rows: readonly TeamLeaderFormStatsRow[];
 }) {
   const programRoleOrder = [
+    "Program Administrator",
     "Program Coordinator",
     "President",
     "Vice President",
