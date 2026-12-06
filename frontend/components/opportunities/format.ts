@@ -90,9 +90,13 @@ export function matchesSearch(o: Opportunity, query: string): boolean {
 }
 
 /**
- * Shown when no field is picked (null), when the post is open to all majors,
- * or when it shares a field with the picked ones.
+ * Shown when no field is picked (null), when the post is open to all majors
+ * (lists none), or when it shares a field with the picked ones. A post whose
+ * majors fall in no field shows only under All fields.
  */
-export function matchesFields(o: Pick<Opportunity, "fields">, fields: readonly FieldId[] | null): boolean {
-  return fields === null || o.fields.length === 0 || o.fields.some((field) => fields.includes(field))
+export function matchesFields(
+  o: Pick<Opportunity, "majors" | "fields">,
+  fields: readonly FieldId[] | null,
+): boolean {
+  return fields === null || o.majors.length === 0 || o.fields.some((field) => fields.includes(field))
 }

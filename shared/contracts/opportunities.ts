@@ -126,7 +126,7 @@ export const opportunity = Schema.Struct({
   location: Schema.NullOr(Schema.String),
   work_mode: Schema.NullOr(Schema.Literals(WORK_MODES)),
   majors: Schema.Array(Schema.String),
-  /** Fields the post's majors fall in. Empty means open to all majors. */
+  /** Fields the post's majors fall in. Empty when it lists no majors (open to all) or none of them match a field. */
   fields: Schema.Array(Schema.Literals(FIELD_IDS)),
   class_years: Schema.Array(Schema.Literals(CLASS_YEARS)),
   tags: Schema.Array(Schema.String),
