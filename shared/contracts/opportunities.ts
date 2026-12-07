@@ -13,17 +13,22 @@
  */
 import { endpoint, rowId, Schema, SchemaTransformation } from "../contract.js";
 import { FIELD_IDS } from "../fields.js";
+import { INDUSTRY_IDS } from "../industries.js";
+import { SKILL_IDS } from "../opportunity-skills.js";
+import { CLASS_YEARS, EXPERIENCE_LEVELS } from "../opportunity-relevance.js";
 
+export { CLASS_YEARS, EXPERIENCE_LEVELS };
+export type { ClassYear, ExperienceLevel } from "../opportunity-relevance.js";
+
+/** The program's own list of opportunity types (Internship & Research Team, Dec 2026). */
 export const OPPORTUNITY_TYPES = [
   "internship",
+  "job",
   "fellowship",
-  "scholarship",
+  "mentorship",
   "research",
-  "full_time",
   "program",
-  "conference",
-  "competition",
-  "other",
+  "scholarship",
 ] as const;
 export type OpportunityType = (typeof OPPORTUNITY_TYPES)[number];
 
@@ -32,9 +37,6 @@ export type PayUnit = (typeof PAY_UNITS)[number];
 
 export const WORK_MODES = ["remote", "hybrid", "in_person"] as const;
 export type WorkMode = (typeof WORK_MODES)[number];
-
-export const CLASS_YEARS = ["freshman", "sophomore", "junior", "senior", "graduate"] as const;
-export type ClassYear = (typeof CLASS_YEARS)[number];
 
 export const OPPORTUNITY_STATUSES = ["pending", "approved"] as const;
 export type OpportunityStatus = (typeof OPPORTUNITY_STATUSES)[number];
@@ -102,6 +104,10 @@ export const opportunityInput = Schema.Struct({
   /** Empty means any class year. */
   class_years: Schema.Array(Schema.Literals(CLASS_YEARS)),
   tags: Schema.Array(label(40)).check(Schema.isMaxLength(10, { message: "can list at most 10 tags" })),
+  /** The kind of work. Drives matching with scholars' industries. Empty means not stated. */
+  industries: Schema.Array(Schema.Literals(INDUSTRY_IDS)),
+  /** What the posting asks for, copied from it. Null when it doesn't say. */
+  experience_required: Schema.NullOr(Schema.Literals(EXPERIENCE_LEVELS)),
 }).check(
   Schema.makeFilter((input) =>
     input.pay_min !== null && input.pay_max !== null && input.pay_min > input.pay_max
@@ -138,11 +144,36 @@ export const opportunity = Schema.Struct({
   is_mine: Schema.Boolean,
   /** Deadline is before today (America/New_York) and it is not rolling. */
   is_expired: Schema.Boolean,
+  industries: Schema.Array(Schema.Literals(INDUSTRY_IDS)),
+  experience_required: Schema.NullOr(Schema.Literals(EXPERIENCE_LEVELS)),
+  /** Posted in the last 7 days. */
+  is_new: Schema.Boolean,
+  /** How well it fits the caller, and why (see shared/opportunity-relevance). */
+  relevance: Schema.Struct({
+    score: Schema.Number,
+    reasons: Schema.Array(Schema.String),
+    exploration: Schema.Boolean,
+    gated: Schema.Boolean,
+  }),
 });
 export type Opportunity = typeof opportunity.Type;
 
+/** What a scholar told the board about where they're headed. Every part is optional. */
+export const opportunityPreferences = Schema.Struct({
+  industries: Schema.Array(Schema.Literals(INDUSTRY_IDS)).check(
+    Schema.isMaxLength(22, { message: "can list at most 22 industries" }),
+  ),
+  /** Answered "Not sure yet" to industries. */
+  exploring: Schema.Boolean,
+  skills: Schema.Array(Schema.Literals(SKILL_IDS)).check(Schema.isMaxLength(3, { message: "pick up to 3 skills" })),
+  experience: Schema.NullOr(Schema.Literals(EXPERIENCE_LEVELS)),
+  /** Finished (or skipped through) the questions, so the board stops asking. */
+  completed: Schema.Boolean,
+});
+export type OpportunityPreferences = typeof opportunityPreferences.Type;
+
 export const opportunityBoard = Schema.Struct({
-  /** Live posts, soonest deadline first; rolling and undated after; expired last. */
+  /** Live posts, most relevant to the caller first (see shared/opportunity-relevance); expired last. */
   opportunities: Schema.Array(opportunity),
   /** Posts waiting for review: every one for a team leader, the caller's own otherwise. */
   pending: Schema.Array(opportunity),
@@ -150,6 +181,7 @@ export const opportunityBoard = Schema.Struct({
   can_review: Schema.Boolean,
   /** Fields of the caller's majors (a test persona's when acting as one); the board opens on these. */
   my_fields: Schema.Array(Schema.Literals(FIELD_IDS)),
+  preferences: opportunityPreferences,
 });
 export type OpportunityBoard = typeof opportunityBoard.Type;
 
@@ -199,4 +231,23 @@ export const approveOpportunity = endpoint({
   access: "team_leader",
   params: idParams,
   output: opportunityRef,
+});
+
+/** Save the caller's answers to the board's questions. */
+export const saveOpportunityPreferences = endpoint({
+  method: "PUT",
+  path: "/api/opportunities/me/preferences",
+  access: "authenticated",
+  body: opportunityPreferences,
+  output: opportunityPreferences,
+});
+
+/** "I got in": the caller was accepted to this post's program or org. Feeds the track record. */
+export const reportOpportunityOutcome = endpoint({
+  method: "POST",
+  path: "/api/opportunities/:id/outcome",
+  access: "authenticated",
+  params: idParams,
+  output: Schema.Struct({ id: Schema.Number }),
+  status: 201,
 });
