@@ -6,23 +6,73 @@
  */
 import type {
   ClassYear,
+  ExperienceLevel,
   Opportunity,
   OpportunityType,
   PayUnit,
   WorkMode,
 } from "@css-atlas/shared/contracts/opportunities"
 import type { FieldId } from "@css-atlas/shared/fields"
+import { industryLabel } from "@css-atlas/shared/industries"
 
 export const TYPE_LABELS: Record<OpportunityType, string> = {
   internship: "Internship",
+  job: "Job",
   fellowship: "Fellowship",
-  scholarship: "Scholarship",
+  mentorship: "Mentorship",
   research: "Research",
-  full_time: "Full-time job",
-  program: "Program / pipeline",
-  conference: "Conference",
-  competition: "Competition / hackathon",
-  other: "Other",
+  program: "Program / Camp",
+  scholarship: "Scholarship",
+}
+
+/** What the posting asks for, in the words a scholar reads. */
+export const EXPERIENCE_LABELS: Record<ExperienceLevel, string> = {
+  none: "No experience needed",
+  coursework_projects: "Coursework or projects",
+  prior_internship_research: "Prior internship or research",
+}
+
+/** The same levels, as a scholar describes their own experience. */
+export const MY_EXPERIENCE_LABELS: Record<ExperienceLevel, string> = {
+  none: "None yet",
+  coursework_projects: "Coursework or projects",
+  prior_internship_research: "An internship or research",
+}
+
+/**
+ * Job sites that host many employers' postings. A logo from their domain
+ * would show the job site, not the employer, so those posts get an initial.
+ */
+const SHARED_JOB_SITES = [
+  "ashbyhq.com",
+  "greenhouse.io",
+  "lever.co",
+  "myworkdayjobs.com",
+  "joinhandshake.com",
+  "smartrecruiters.com",
+  "github.com",
+  "simplify.jobs",
+  "linkedin.com",
+]
+
+/** The employer's site icon, or null when the link is on a shared job site (show an initial instead). */
+export function logoUrl(link: string): string | null {
+  let host: string
+  try {
+    host = new URL(link).hostname.toLowerCase()
+  } catch {
+    return null
+  }
+  if (SHARED_JOB_SITES.some((site) => host === site || host.endsWith(`.${site}`))) return null
+  return `https://icons.duckduckgo.com/ip3/${host}.ico`
+}
+
+/** The first sentence of a description, for the card's one-line summary. */
+export function summaryOf(description: string | null): string | null {
+  const text = description?.trim()
+  if (!text) return null
+  const end = text.search(/[.!?](\s|$)/)
+  return end === -1 ? text : text.slice(0, end + 1)
 }
 
 export const PAY_UNIT_LABELS: Record<PayUnit, string> = {
@@ -83,7 +133,7 @@ export function deadlineLabel(o: Pick<Opportunity, "deadline" | "deadline_rollin
 export function matchesSearch(o: Opportunity, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [o.title, o.organization, o.location ?? "", o.description ?? "", ...o.tags, ...o.majors]
+  return [o.title, o.organization, o.location ?? "", o.description ?? "", ...o.tags, ...o.majors, ...o.industries.map(industryLabel)]
     .join(" ")
     .toLowerCase()
     .includes(q)

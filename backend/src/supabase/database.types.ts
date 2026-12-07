@@ -201,7 +201,9 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           description: string | null
+          experience_required: string | null
           id: number
+          industries: string[]
           link: string | null
           location: string | null
           majors: string[]
@@ -228,7 +230,9 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           description?: string | null
+          experience_required?: string | null
           id?: number
+          industries?: string[]
           link?: string | null
           location?: string | null
           majors?: string[]
@@ -254,7 +258,9 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           description?: string | null
+          experience_required?: string | null
           id?: number
+          industries?: string[]
           link?: string | null
           location?: string | null
           majors?: string[]
@@ -639,6 +645,97 @@ export type Database = {
             foreignKeyName: "notification_log_recipient_id_fkey"
             columns: ["recipient_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_outcomes: {
+        Row: {
+          created_at: string
+          id: number
+          opportunity_id: number | null
+          organization: string
+          outcome: string
+          profile_id: string | null
+          program: string | null
+          source: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          opportunity_id?: number | null
+          organization: string
+          outcome?: string
+          profile_id?: string | null
+          program?: string | null
+          source?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          opportunity_id?: number | null
+          organization?: string
+          outcome?: string
+          profile_id?: string | null
+          program?: string | null
+          source?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_outcomes_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "career_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_preferences: {
+        Row: {
+          completed: boolean
+          experience: string | null
+          exploring: boolean
+          industries: string[]
+          profile_id: string
+          skills: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          experience?: string | null
+          exploring?: boolean
+          industries?: string[]
+          profile_id: string
+          skills?: string[]
+          updated_at?: string
+        }
+        Update: {
+          completed?: boolean
+          experience?: string | null
+          exploring?: boolean
+          industries?: string[]
+          profile_id?: string
+          skills?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1534,6 +1631,13 @@ export type Database = {
       list_roster_majors: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      opportunity_track_record: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          organization: string
+          placements: number
+        }[]
       }
       replace_mentor_mentee_assignments: {
         Args: { p_mentee_uids: string[]; p_mentor_id: string }

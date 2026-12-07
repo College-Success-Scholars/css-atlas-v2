@@ -473,3 +473,23 @@ export async function approveOpportunityAction(id: unknown): Promise<ActionResul
     "Failed to approve opportunity",
   )
 }
+
+/** Save the caller's answers to the board's questions; the board re-ranks. */
+export async function saveOpportunityPreferencesAction(input: unknown): Promise<ActionResult> {
+  const parsed = validate(opportunities.saveOpportunityPreferences.body, input)
+  if (!parsed.ok) return invalid(parsed)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.saveOpportunityPreferences, { body: parsed.data }),
+    "Failed to save your answers",
+  )
+}
+
+/** "I got in": adds the post's organization to the program's track record. */
+export async function reportOpportunityOutcomeAction(id: unknown): Promise<ActionResult> {
+  const parsedId = validate(opportunities.reportOpportunityOutcome.params, { id })
+  if (!parsedId.ok) return invalid(parsedId)
+  return runOpportunityCall(
+    () => callEndpoint(opportunities.reportOpportunityOutcome, { params: parsedId.data }),
+    "Failed to record that",
+  )
+}
