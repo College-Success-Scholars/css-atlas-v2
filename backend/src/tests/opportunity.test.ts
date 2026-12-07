@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../supabase/client.js", () => ({
   getSupabaseClient: () => ({
+    rpc: async (fn: string) => {
+      mocks.calls.push({ table: fn, op: "rpc", filters: [] });
+      return mocks.results[`rpc.${fn}`] ?? { data: [], error: null };
+    },
     from: (table: string) => {
       const call: Call = { table, op: "select", filters: [] };
       mocks.calls.push(call);
@@ -25,6 +29,7 @@ vi.mock("../supabase/client.js", () => ({
         select: () => builder,
         insert: (value: unknown) => ((call.op = "insert"), (call.value = value), builder),
         update: (value: unknown) => ((call.op = "update"), (call.value = value), builder),
+        upsert: (value: unknown) => ((call.op = "upsert"), (call.value = value), builder),
         eq: (column: string, value: unknown) => (call.filters.push(["eq", column, value]), builder),
         is: (column: string, value: unknown) => (call.filters.push(["is", column, value]), builder),
         single: async () => result(),
@@ -41,7 +46,10 @@ import {
   buildBoard,
   createOpportunity,
   listOpportunities,
+  EMPTY_PREFERENCES,
   removeOpportunity,
+  reportOpportunityOutcome,
+  saveOpportunityPreferences,
   updateOpportunity,
 } from "../services/opportunity.service.js";
 
@@ -92,6 +100,8 @@ const row = (id: number, overrides: Record<string, unknown> = {}) => ({
   majors: [] as string[],
   class_years: [] as string[],
   tags: [] as string[],
+  industries: [] as string[],
+  experience_required: null as string | null,
   status: "approved",
   created_at: "2026-12-01T12:00:00.000Z",
   created_by: "someone-else",
@@ -115,6 +125,8 @@ const input = {
   majors: ["Biology"],
   class_years: ["junior" as const],
   tags: ["Health", "health", "data"],
+  industries: ["data_science" as const],
+  experience_required: null,
 };
 
 beforeEach(() => {
@@ -124,9 +136,20 @@ beforeEach(() => {
 
 describe("buildBoard", () => {
   const today = "2026-12-04";
+  const base = {
+    userId: "me",
+    canReview: false,
+    myFields: [] as const,
+    preferences: EMPTY_PREFERENCES,
+    cohort: null,
+    trackRecord: [] as string[],
+    today,
+    asOf: new Date("2026-12-05T02:00:00.000Z"),
+  };
 
-  it("orders live posts by deadline, undated after, expired last", () => {
+  it("with nothing known, ranks closing-soon posts first, then by deadline, expired last", () => {
     const board = buildBoard({
+      ...base,
       rows: [
         row(1, { deadline: null }),
         row(2, { deadline: "2026-12-20" }),
@@ -134,32 +157,70 @@ describe("buildBoard", () => {
         row(4, { deadline: "2026-12-04" }),
         row(5, { deadline: "2026-11-01", deadline_rolling: true }),
       ],
-      userId: "me",
-      canReview: false,
-      myFields: [],
-      today,
     });
     expect(board.opportunities.map((o) => [o.id, o.is_expired])).toEqual([
-      [5, false],
       [4, false],
       [2, false],
+      [5, false],
       [1, false],
       [3, true],
     ]);
   });
 
+  it("puts a place CSS scholars got into above a newer, closer-deadline post elsewhere", () => {
+    const board = buildBoard({
+      ...base,
+      trackRecord: ["Capital One"],
+      rows: [
+        row(1, { organization: "Random Tech Co", location: "Phoenix, AZ", deadline: "2026-12-10" }),
+        row(2, { organization: "Capital One", location: "McLean, VA", created_at: "2026-10-01T12:00:00.000Z" }),
+      ],
+    });
+    expect(board.opportunities.map((o) => o.id)).toEqual([2, 1]);
+    expect(board.opportunities[0]?.relevance.reasons).toEqual(["CSS scholars got in before", "Near campus"]);
+    expect(board.opportunities[0]?.is_new).toBe(false);
+  });
+
+  it("adds industry and major matches without hiding anything, and slots in something different", () => {
+    const rows = [1, 2, 3, 4, 5, 6].map((id) =>
+      row(id, id === 6 ? { industries: ["finance"] } : { industries: ["technology"] }),
+    );
+    const board = buildBoard({
+      ...base,
+      myFields: ["life_sciences"],
+      preferences: { ...EMPTY_PREFERENCES, industries: ["technology"] },
+      rows,
+    });
+    expect(board.opportunities).toHaveLength(6);
+    expect(board.opportunities[4]).toMatchObject({ id: 6, relevance: { exploration: true } });
+    expect(board.opportunities[0]?.relevance.reasons).toContain("Matches Technology");
+  });
+
+  it("keeps posts closed to the scholar's class year last", () => {
+    const board = buildBoard({
+      ...base,
+      cohort: 2025,
+      rows: [row(1, { class_years: ["senior"] }), row(2, { class_years: ["sophomore"] })],
+    });
+    expect(board.opportunities.map((o) => [o.id, o.relevance.gated])).toEqual([
+      [2, false],
+      [1, true],
+    ]);
+    expect(board.opportunities[0]?.relevance.reasons).toContain("Open to sophomores");
+  });
+
   it("shows a scholar only their own pending posts", () => {
     const rows = [row(1, { status: "pending", created_by: "me" }), row(2, { status: "pending" })];
-    const mine = buildBoard({ rows, userId: "me", canReview: false, myFields: [], today });
+    const mine = buildBoard({ ...base, rows });
     expect(mine.pending.map((o) => o.id)).toEqual([1]);
     expect(mine.opportunities).toEqual([]);
 
-    const reviewer = buildBoard({ rows, userId: "me", canReview: true, myFields: [], today });
+    const reviewer = buildBoard({ ...base, rows, canReview: true });
     expect(reviewer.pending.map((o) => o.id)).toEqual([1, 2]);
   });
 
   it("marks the caller's own posts and names the poster", () => {
-    const board = buildBoard({ rows: [row(1, { created_by: "me" })], userId: "me", canReview: false, myFields: [], today });
+    const board = buildBoard({ ...base, rows: [row(1, { created_by: "me" })] });
     expect(board.opportunities[0]).toMatchObject({ is_mine: true, posted_by_name: "Ana Lee" });
   });
 });
@@ -179,6 +240,51 @@ describe("listOpportunities", () => {
       expect(exit.value.opportunities[0]?.fields).toEqual(["computing", "life_sciences"]);
     }
     expect(mocks.calls[0]?.filters).toContainEqual(["is", "deleted_at", null]);
+  });
+});
+
+describe("saveOpportunityPreferences", () => {
+  it("upserts the caller's own row and drops duplicates", async () => {
+    const saved = {
+      profile_id: "me",
+      industries: ["healthcare"],
+      exploring: false,
+      skills: ["research"],
+      experience: "none",
+      completed: true,
+      updated_at: "2026-12-05T02:00:00.000Z",
+    };
+    mocks.results["opportunity_preferences.upsert"] = { data: saved, error: null };
+    const exit = await run(
+      saveOpportunityPreferences({
+        industries: ["healthcare", "healthcare"],
+        exploring: false,
+        skills: ["research"],
+        experience: "none",
+        completed: true,
+      }),
+      scholar,
+    );
+    expect(exit).toEqual(
+      Exit.succeed({ industries: ["healthcare"], exploring: false, skills: ["research"], experience: "none", completed: true }),
+    );
+    expect(mocks.calls[0]?.value).toMatchObject({ profile_id: "me", industries: ["healthcare"] });
+  });
+});
+
+describe("reportOpportunityOutcome", () => {
+  it("records the post's organization for the caller this year", async () => {
+    mocks.results["career_opportunities.select"] = { data: { id: 7, organization: "Capital One", title: "Tech Internship" }, error: null };
+    mocks.results["opportunity_outcomes.insert"] = { data: { id: 1 }, error: null };
+    const exit = await run(reportOpportunityOutcome(7), scholar);
+    expect(exit).toEqual(Exit.succeed({ id: 1 }));
+    expect(mocks.calls[1]?.value).toMatchObject({
+      organization: "Capital One",
+      opportunity_id: 7,
+      year: 2026,
+      profile_id: "me",
+      source: "board",
+    });
   });
 });
 
