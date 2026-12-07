@@ -260,7 +260,7 @@ export function OpportunitiesBoard({ board, initialField }: { board: Opportunity
       </section>
 
       {ordered.length > 0 ? (
-        <div className="grid gap-2 lg:grid-cols-2">{ordered.map(renderCard)}</div>
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">{ordered.map(renderCard)}</div>
       ) : (
         <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
           {filtering ? (
@@ -287,7 +287,7 @@ export function OpportunitiesBoard({ board, initialField }: { board: Opportunity
             {showExpired ? "Hide" : "Show"} {expired.length} past deadline
           </button>
           {showExpired ? (
-            <div className="mt-3 grid gap-2 text-left opacity-70 lg:grid-cols-2">{expired.map(renderCard)}</div>
+            <div className="mt-3 grid grid-cols-1 gap-2 text-left opacity-70 lg:grid-cols-2">{expired.map(renderCard)}</div>
           ) : null}
         </div>
       ) : null}
@@ -485,7 +485,7 @@ function OpportunityCard({
   const reasons = opportunity.relevance.reasons.filter((reason) => reason !== "New").slice(0, 2)
 
   return (
-    <Card className={cn("relative gap-0 py-0 transition-colors hover:bg-accent/40", viewed && "opacity-70")}>
+    <Card className={cn("relative min-w-0 gap-0 py-0 transition-colors hover:bg-accent/40", viewed && "opacity-70")}>
       <CardContent className="p-0">
         <button
           type="button"
