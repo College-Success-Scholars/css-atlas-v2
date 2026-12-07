@@ -12,6 +12,8 @@ import {
   createOpportunity,
   listOpportunities,
   removeOpportunity,
+  reportOpportunityOutcome,
+  saveOpportunityPreferences,
   updateOpportunity,
 } from "../services/opportunity.service.js";
 
@@ -25,4 +27,8 @@ export const opportunityEndpoints = [
   implement(contract.removeOpportunity, ({ params }) => removeOpportunity(params.id)),
 
   implement(contract.approveOpportunity, ({ params }) => approveOpportunity(params.id)),
+
+  implement(contract.saveOpportunityPreferences, ({ body }) => saveOpportunityPreferences(body)),
+
+  implement(contract.reportOpportunityOutcome, ({ params }) => reportOpportunityOutcome(params.id)),
 ];
