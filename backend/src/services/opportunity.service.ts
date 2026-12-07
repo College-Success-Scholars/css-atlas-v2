@@ -12,13 +12,25 @@
  * - List live posts and posts waiting for review
  * - Post, edit and remove (soft delete) opportunities
  * - Approve pending posts (team leaders)
+ * - Order the board for the caller (shared/opportunity-relevance) from their
+ *   saved preferences, majors, class year and the program's track record
+ * - Save preferences; record "I got in" outcomes
  */
 import { Effect } from "effect";
 import { hasRoleAtLeast } from "@css-atlas/shared/auth";
 import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 import { fieldsOfMajors, type FieldId } from "@css-atlas/shared/fields";
+import { INDUSTRY_IDS } from "@css-atlas/shared/industries";
+import { SKILL_IDS } from "@css-atlas/shared/opportunity-skills";
+import {
+  classYearOf,
+  normalizeOrg,
+  rankOpportunities,
+  type ScholarContext,
+} from "@css-atlas/shared/opportunity-relevance";
 import {
   CLASS_YEARS,
+  EXPERIENCE_LEVELS,
   OPPORTUNITY_STATUSES,
   OPPORTUNITY_TYPES,
   PAY_UNITS,
@@ -26,6 +38,7 @@ import {
   type Opportunity,
   type OpportunityBoard,
   type OpportunityInput,
+  type OpportunityPreferences,
   type OpportunityStatus,
 } from "@css-atlas/shared/contracts/opportunities";
 import { CurrentCaller } from "../context/current-caller.js";
@@ -37,7 +50,7 @@ import { ForbiddenError, NotFoundError } from "../utils/domain-error.js";
 type OpportunityRow = Database["public"]["Tables"]["career_opportunities"]["Row"];
 
 const OPPORTUNITY_COLUMNS =
-  "id, title, organization, type, link, description, deadline, deadline_rolling, pay_min, pay_max, pay_unit, location, work_mode, majors, class_years, tags, status, created_at, created_by, poster:profiles!career_opportunities_created_by_fkey(first_name, last_name)";
+  "id, title, organization, type, link, description, deadline, deadline_rolling, pay_min, pay_max, pay_unit, location, work_mode, majors, class_years, tags, industries, experience_required, status, created_at, created_by, poster:profiles!career_opportunities_created_by_fkey(first_name, last_name)";
 
 type ListedRow = Omit<
   OpportunityRow,
@@ -53,13 +66,19 @@ function posterName(poster: ListedRow["poster"]): string | null {
   return name || null;
 }
 
-/** A row as the board shows it to `userId` on `today` ("YYYY-MM-DD"). */
-export function toOpportunity(row: ListedRow, userId: string, today: string): Opportunity {
+/** How long a post counts as new. */
+const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
+
+const NO_RELEVANCE = { score: 0, reasons: [], exploration: false, gated: false } as const;
+
+/** A row as the board shows it to `userId` at `asOf`; `today` is asOf's "YYYY-MM-DD" in Eastern time. */
+export function toOpportunity(row: ListedRow, userId: string, today: string, asOf: Date): Opportunity {
+  const age = asOf.getTime() - Date.parse(row.created_at);
   return {
     id: row.id,
     title: row.title,
     organization: row.organization,
-    type: oneOf(OPPORTUNITY_TYPES, row.type) ?? "other",
+    type: oneOf(OPPORTUNITY_TYPES, row.type) ?? "program",
     link: row.link ?? "",
     description: row.description,
     deadline: row.deadline,
@@ -78,40 +97,81 @@ export function toOpportunity(row: ListedRow, userId: string, today: string): Op
     posted_by_name: posterName(row.poster),
     is_mine: row.created_by === userId,
     is_expired: !row.deadline_rolling && row.deadline !== null && row.deadline < today,
+    industries: row.industries.flatMap((industry) => oneOf(INDUSTRY_IDS, industry) ?? []),
+    experience_required: oneOf(EXPERIENCE_LEVELS, row.experience_required),
+    is_new: age >= 0 && age <= NEW_FOR_MS,
+    relevance: NO_RELEVANCE,
   };
 }
 
-/** Expired last, then soonest deadline first, undated last, then newest first. */
-function byDeadline(a: Opportunity, b: Opportunity): number {
-  if (a.is_expired !== b.is_expired) return a.is_expired ? 1 : -1;
-  if (a.deadline !== b.deadline) {
-    if (a.deadline === null) return 1;
-    if (b.deadline === null) return -1;
-    // Expired posts read most-recent first; live ones soonest first.
-    return (a.deadline < b.deadline ? -1 : 1) * (a.is_expired ? -1 : 1);
-  }
-  return a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
+export const EMPTY_PREFERENCES: OpportunityPreferences = {
+  industries: [],
+  exploring: false,
+  skills: [],
+  experience: null,
+  completed: false,
+};
+
+type PreferencesRow = Database["public"]["Tables"]["opportunity_preferences"]["Row"];
+
+export function toPreferences(row: PreferencesRow | null): OpportunityPreferences {
+  if (!row) return EMPTY_PREFERENCES;
+  return {
+    industries: row.industries.flatMap((industry) => oneOf(INDUSTRY_IDS, industry) ?? []),
+    exploring: row.exploring,
+    skills: row.skills.flatMap((skill) => oneOf(SKILL_IDS, skill) ?? []),
+    experience: oneOf(EXPERIENCE_LEVELS, row.experience),
+    completed: row.completed,
+  };
+}
+
+/** Most recent deadline first, so the folded "past deadline" list reads newest first. */
+function byLatestDeadline(a: Opportunity, b: Opportunity): number {
+  return (b.deadline ?? "").localeCompare(a.deadline ?? "");
 }
 
 /**
- * Pure assembly of the board: live posts for everyone; pending posts for a
- * reviewer, or only the caller's own otherwise.
+ * Pure assembly of the board: live posts for everyone, most relevant to the
+ * caller first and expired last; pending posts for a reviewer, or only the
+ * caller's own otherwise.
  */
 export function buildBoard(input: {
   rows: readonly ListedRow[];
   userId: string;
   canReview: boolean;
   myFields: readonly FieldId[];
+  preferences: OpportunityPreferences;
+  cohort: number | null;
+  trackRecord: readonly string[];
   today: string;
+  asOf: Date;
 }): OpportunityBoard {
-  const all = input.rows.map((row) => toOpportunity(row, input.userId, input.today));
+  const all = input.rows.map((row) => toOpportunity(row, input.userId, input.today, input.asOf));
+  const approved = all.filter((o) => o.status === "approved");
+  const scholar: ScholarContext = {
+    fields: input.myFields,
+    industries: input.preferences.industries,
+    exploring: input.preferences.exploring,
+    skills: input.preferences.skills,
+    experience: input.preferences.experience,
+    classYear: classYearOf(input.cohort, input.today),
+    trackRecordOrgs: input.trackRecord.map(normalizeOrg),
+  };
   return {
-    opportunities: all.filter((o) => o.status === "approved").sort(byDeadline),
+    opportunities: [
+      ...rankOpportunities(
+        approved.filter((o) => !o.is_expired),
+        scholar,
+        input.today,
+      ),
+      ...approved.filter((o) => o.is_expired).sort(byLatestDeadline),
+    ],
     pending: all
       .filter((o) => o.status === "pending" && (input.canReview || o.is_mine))
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0)),
     can_review: input.canReview,
     my_fields: [...input.myFields],
+    preferences: input.preferences,
   };
 }
 
@@ -120,10 +180,19 @@ function isReviewer(profile: { app_role?: string | null } | null): boolean {
   return hasRoleAtLeast(profile?.app_role ?? null, "team_leader");
 }
 
-/** The effective profile's majors (a test persona's own when acting as one). */
+function textList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((m): m is string => typeof m === "string") : [];
+}
+
+/** The effective profile's majors and minors (a test persona's own when acting as one). */
 function majorsOf(profile: ProfilesRow | null): string[] {
-  const majors = profile?.["majors"];
-  return Array.isArray(majors) ? majors.filter((m): m is string => typeof m === "string") : [];
+  return [...textList(profile?.["majors"]), ...textList(profile?.["minors"])];
+}
+
+/** The year the effective profile started in the program, if known. */
+function cohortOf(profile: ProfilesRow | null): number | null {
+  const cohort = profile?.["cohort"];
+  return typeof cohort === "number" ? cohort : null;
 }
 
 export const listOpportunities = (): Effect.Effect<OpportunityBoard, never, CurrentCaller> =>
@@ -132,17 +201,27 @@ export const listOpportunities = (): Effect.Effect<OpportunityBoard, never, Curr
     const canReview = isReviewer(profile);
     const supabase = getSupabaseClient();
 
-    const rows = yield* Effect.promise(async () =>
-      supabase.from("career_opportunities").select(OPPORTUNITY_COLUMNS).is("deleted_at", null),
+    const [rows, preferences, trackRecord] = yield* Effect.promise(async () =>
+      Promise.all([
+        supabase.from("career_opportunities").select(OPPORTUNITY_COLUMNS).is("deleted_at", null),
+        supabase.from("opportunity_preferences").select("*").eq("profile_id", userId).maybeSingle(),
+        supabase.rpc("opportunity_track_record"),
+      ]),
     );
     if (rows.error) return yield* Effect.die(rows.error);
+    if (preferences.error) return yield* Effect.die(preferences.error);
+    if (trackRecord.error) return yield* Effect.die(trackRecord.error);
 
     return buildBoard({
       rows: rows.data,
       userId,
       canReview,
       myFields: fieldsOfMajors(majorsOf(profile)),
+      preferences: toPreferences(preferences.data),
+      cohort: cohortOf(profile),
+      trackRecord: trackRecord.data.map((entry) => entry.organization),
       today: easternIsoDate(asOf),
+      asOf,
     });
   });
 
@@ -152,6 +231,7 @@ function toColumns(input: OpportunityInput) {
     ...input,
     majors: [...input.majors],
     class_years: [...input.class_years],
+    industries: [...input.industries],
     tags: [...new Set(input.tags.map((tag) => tag.toLowerCase()))],
     pay_min: input.pay_unit === "unpaid" ? null : input.pay_min,
     pay_max: input.pay_unit === "unpaid" ? null : input.pay_max,
@@ -268,4 +348,65 @@ export const approveOpportunity = (
     if (error) return yield* Effect.die(error);
     if (!data) return yield* new NotFoundError({ resource: "Pending opportunity", id: String(id) });
     return { id: data.id, status: "approved" };
+  });
+
+/** Save the caller's own answers (the signed-in user's, also when previewing as a persona). */
+export const saveOpportunityPreferences = (
+  input: OpportunityPreferences,
+): Effect.Effect<OpportunityPreferences, never, CurrentCaller> =>
+  Effect.gen(function* () {
+    const { userId, asOf } = yield* CurrentCaller;
+    const { data, error } = yield* Effect.promise(async () =>
+      getSupabaseClient()
+        .from("opportunity_preferences")
+        .upsert({
+          profile_id: userId,
+          industries: [...new Set(input.industries)],
+          exploring: input.exploring,
+          skills: [...new Set(input.skills)],
+          experience: input.experience,
+          completed: input.completed,
+          updated_at: asOf.toISOString(),
+        })
+        .select("*")
+        .single(),
+    );
+    if (error) return yield* Effect.die(error);
+    return toPreferences(data);
+  });
+
+/** "I got in": record that the caller was accepted to this post's program, for the track record. */
+export const reportOpportunityOutcome = (
+  id: number,
+): Effect.Effect<{ id: number }, NotFoundError, CurrentCaller> =>
+  Effect.gen(function* () {
+    const { userId, asOf } = yield* CurrentCaller;
+    const post = yield* Effect.promise(async () =>
+      getSupabaseClient()
+        .from("career_opportunities")
+        .select("id, organization, title")
+        .eq("id", id)
+        .is("deleted_at", null)
+        .maybeSingle(),
+    );
+    if (post.error) return yield* Effect.die(post.error);
+    const found = post.data;
+    if (!found) return yield* new NotFoundError({ resource: "Opportunity", id: String(id) });
+
+    const { data, error } = yield* Effect.promise(async () =>
+      getSupabaseClient()
+        .from("opportunity_outcomes")
+        .insert({
+          organization: found.organization,
+          program: found.title,
+          opportunity_id: found.id,
+          year: Number(easternIsoDate(asOf).slice(0, 4)),
+          profile_id: userId,
+          source: "board",
+        })
+        .select("id")
+        .single(),
+    );
+    if (error) return yield* Effect.die(error);
+    return { id: data.id };
   });
