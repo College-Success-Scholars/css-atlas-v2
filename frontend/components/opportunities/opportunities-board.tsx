@@ -313,7 +313,7 @@ export function OpportunitiesBoard({ board, initialField }: { board: Opportunity
       />
 
       <PreferencesFlow
-        key={preferencesKey}
+        key={`preferences-${preferencesKey}`}
         open={preferencesOpen}
         preferences={board.preferences}
         opportunities={live}
@@ -321,7 +321,7 @@ export function OpportunitiesBoard({ board, initialField }: { board: Opportunity
       />
 
       <OpportunityFormDialog
-        key={formKey}
+        key={`form-${formKey}`}
         open={editing !== null}
         opportunity={editing?.mode === "edit" ? editing.opportunity : null}
         majorOptions={FIELD_LABELS}
