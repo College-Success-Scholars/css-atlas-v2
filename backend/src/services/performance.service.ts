@@ -69,16 +69,35 @@ export function summarizeUsage(
   };
 }
 
-async function readUsage(now: Date): Promise<UsageStats> {
+/** PostgREST caps a response at 1,000 rows by default, so read in pages until one comes back short. */
+const USAGE_PAGE = 1000;
+
+async function readUsageRows(sinceDay: string): Promise<{ user_id: string; day: string }[]> {
   const supabase = getSupabaseServiceRoleClient();
+  const rows: { user_id: string; day: string }[] = [];
+  for (let offset = 0; ; offset += USAGE_PAGE) {
+    const { data, error } = await supabase
+      .from("app_usage_daily")
+      .select("user_id, day")
+      .gte("day", sinceDay)
+      .order("day")
+      .order("user_id")
+      .range(offset, offset + USAGE_PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as { user_id: string; day: string }[];
+    rows.push(...page);
+    if (page.length < USAGE_PAGE) return rows;
+  }
+}
+
+async function readUsage(now: Date): Promise<UsageStats> {
   const today = easternIsoDate(now);
-  const [usage, roster] = await Promise.all([
-    supabase.from("app_usage_daily").select("user_id, day").gte("day", shiftDay(today, -27)),
-    supabase.from("user_roster").select("uid", { count: "exact", head: true }).ilike("status", "enrolled"),
+  const [rows, roster] = await Promise.all([
+    readUsageRows(shiftDay(today, -27)),
+    getSupabaseServiceRoleClient().from("user_roster").select("uid", { count: "exact", head: true }).ilike("status", "enrolled"),
   ]);
-  if (usage.error) throw usage.error;
   if (roster.error) throw roster.error;
-  return summarizeUsage((usage.data ?? []) as { user_id: string; day: string }[], today, roster.count ?? 0);
+  return summarizeUsage(rows, today, roster.count ?? 0);
 }
 
 // ---------------------------------------------------------------------------
