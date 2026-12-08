@@ -85,6 +85,7 @@ nav:
       - Overview: dev/shared/README.md
       - Source: dev/shared/src/README.md
   - Deployment: dev/deployment/README.md
+  - Performance measurement: dev/performance-measurement.md
   - IT review: dev/it-review.md
   - Scripts: dev/scripts/README.md
   - Supabase: dev/supabase/README.md

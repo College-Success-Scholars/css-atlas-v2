@@ -8,7 +8,7 @@
  *
  * ## What belongs here
  * - App-wide providers, fonts, and metadata
- * - Components that must wrap every page (Toaster)
+ * - Components that must wrap every page (Toaster, Web Vitals reporter)
  *
  * ## What does NOT belong here
  * - Page-specific layout (use route-specific layout.tsx files)
@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import { InviteFromHashRedirect } from "@/components/auth/invite-from-hash-redirect";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ThemedToaster } from "@/components/layout/themed-toaster";
+import { WebVitalsReporter } from "@/components/metrics/web-vitals-reporter";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider>
+          <WebVitalsReporter />
           <InviteFromHashRedirect />
           {children}
           <ThemedToaster />
