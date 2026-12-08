@@ -29,6 +29,7 @@ import {
 import type { ProfilesRow } from "../models/user.model.js";
 import { getSupabaseAuthClient, getSupabaseClient, runWithToken } from "../supabase/client.js";
 import { resolveEffectiveProfile } from "../services/dev-profile.service.js";
+import { recordActiveUser } from "../services/app-usage.service.js";
 import { rejectWritesWhenActing } from "./reject-writes-when-acting.js";
 
 export interface AuthenticatedRequest extends Request {
@@ -94,6 +95,7 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
 
   req.authUser = { id: user.id, email: user.email };
   req.realProfile = merged;
+  recordActiveUser(user.id, new Date());
 
   const effective = await resolveEffectiveProfile(req.headers, merged);
   req.profile = effective.profile;

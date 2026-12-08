@@ -69,3 +69,8 @@ openspec/
 # ==============================================================================
 .DS_Store
 *.swp
+
+# Lighthouse CI reports (uploaded as a workflow artifact)
+lhci-reports/
+.lighthouseci/
+

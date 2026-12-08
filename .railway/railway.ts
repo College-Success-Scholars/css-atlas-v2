@@ -80,6 +80,8 @@ export default defineRailway((ctx) => {
     env: {
       CORS_ORIGIN: preserve(),
       SUPABASE_PUBLISHABLE_KEY: preserve(),
+      // Tutoring and performance metrics (web_vitals, app_usage_daily) use the service role.
+      SUPABASE_SERVICE_ROLE_KEY: preserve(),
       SUPABASE_URL: preserve(),
     },
   });

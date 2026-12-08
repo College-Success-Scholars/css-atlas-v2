@@ -71,6 +71,12 @@ export default function DevPage() {
           Freshman and sophomore grades (FD / SS / WAHF) →
         </Link>
         <Link
+          href="/dev/performance"
+          className="text-primary hover:underline text-sm font-medium"
+        >
+          Performance (API, Web Vitals, slow queries, usage) →
+        </Link>
+        <Link
           href="/dev/schedule-views"
           className="text-primary hover:underline text-sm font-medium"
         >
