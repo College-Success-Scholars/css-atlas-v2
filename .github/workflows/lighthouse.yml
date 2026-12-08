@@ -1,0 +1,57 @@
+name: Lighthouse
+
+# Lab Core Web Vitals and accessibility for the public pages, on every PR.
+# Three runs per page, median reported, same pages every time, so results are
+# comparable between PRs. Thresholds warn and never block a merge; this job is
+# not a required check. Reports stay in this repo's artifacts (no upload to a
+# third-party server). See docs-legacy/dev/performance-measurement.md.
+
+on:
+  pull_request:
+
+env:
+  HUSKY: 0
+
+jobs:
+  lighthouse:
+    name: Lighthouse (public pages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Frontend
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+        run: |
+          npm run build -w @css-atlas/shared
+          npm run build -w @css-atlas/frontend
+
+      - name: Run Lighthouse CI
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+        run: npx --yes @lhci/cli@0.16.x autorun
+
+      - name: Summarize
+        if: always()
+        run: node scripts/lighthouse-summary.mjs lhci-reports >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: lhci-reports
+          retention-days: 14
