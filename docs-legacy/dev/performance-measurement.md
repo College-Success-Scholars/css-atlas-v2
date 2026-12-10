@@ -38,7 +38,7 @@ Real-user numbers always vary. What makes them comparable is that every metric h
 - **Backend**: `backend/src/instrument.ts`, loaded with `node --import` before the app (the `start` script and `Dockerfile.backend`). `Sentry.setupExpressErrorHandler` reports errors before our JSON error handler.
 - **Sampling**: every request is traced (`tracesSampleRate: 1.0`). At ~50 users the volume is small, and sampling would hide the slow tail.
 - **Student data**: Sentry gets timings, route patterns, status codes and stack traces only. `dataCollection` turns off user details, cookies, headers, bodies, query strings, database rows and local variables. `satisfies ExhaustiveDataCollection` fails the build when an SDK update adds a new kind of data. Session Replay is not enabled, because it would record screens of student records.
-- **Environment variables**: backend `SENTRY_DSN` and `SENTRY_ENVIRONMENT` (`production` or `staging`); frontend build `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` for source maps (optional: without them, stack traces are minified). The frontend DSN is public and lives in `frontend/sentry.shared.ts`.
+- **Environment variables**: backend `SENTRY_DSN` and `SENTRY_ENVIRONMENT` (`production` or `staging`); frontend build `SENTRY_AUTH_TOKEN` for source maps (optional: without it, stack traces are minified). Sentry org `css-atlas`, projects `css-atlas-frontend` and `css-atlas-server`. The frontend DSN is public and lives in `frontend/sentry.shared.ts`.
 
 ## Our own pieces
 

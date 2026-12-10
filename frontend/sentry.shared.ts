@@ -16,7 +16,8 @@
  */
 import type { ExhaustiveDataCollection } from "@sentry/nextjs";
 
-export const SENTRY_DSN = "";
+export const SENTRY_DSN =
+  "https://0e0d425db9cfbc845ccc6c3cec2952a7@o4512578218295296.ingest.us.sentry.io/4512578232647680";
 
 export const SENTRY_DATA_COLLECTION = {
   userInfo: false,
