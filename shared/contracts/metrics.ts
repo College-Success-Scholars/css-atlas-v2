@@ -19,13 +19,18 @@ export const SLO = {
   apiAvailability: 0.995,
   /** p95 API latency in ms, file downloads (PDF exports) excluded. */
   apiP95Ms: 500,
-  /** Web Vitals "good" thresholds at p75 (web.dev). LCP, INP, FCP, TTFB in ms; CLS unitless. */
-  webVitalsP75: { LCP: 2500, INP: 200, CLS: 0.1, FCP: 1800, TTFB: 800 },
+  /**
+   * p75 targets for browser samples. LCP, INP, CLS, FCP, TTFB are web.dev's "good"
+   * thresholds (ms; CLS unitless). NAV is ours: a page switch inside the app, from
+   * click to content with no loading skeleton, held to 1 s.
+   */
+  webVitalsP75: { LCP: 2500, INP: 200, CLS: 0.1, FCP: 1800, TTFB: 800, NAV: 1000 },
   /** Share of owed mentee check-in forms (MCF) submitted in a campus week. */
   mcfCompletion: 0.9,
 } as const;
 
-export const WEB_VITAL_NAMES = ["LCP", "INP", "CLS", "FCP", "TTFB"] as const;
+/** Core Web Vitals, plus NAV: an in-app page switch (frontend/lib/page-switch-timer.ts). */
+export const WEB_VITAL_NAMES = ["LCP", "INP", "CLS", "FCP", "TTFB", "NAV"] as const;
 export const webVitalName = Schema.Literals(WEB_VITAL_NAMES);
 export type WebVitalName = typeof webVitalName.Type;
 

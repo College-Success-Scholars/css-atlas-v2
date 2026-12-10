@@ -15,6 +15,7 @@ Real-user numbers always vary. What makes them repeatable is that:
 | API | RED | Errors | 5xx responses ÷ requests | same |
 | API | RED | Duration | nearest-rank p50, p95, p99 of response time | same |
 | Browser | Core Web Vitals (web.dev) | LCP, INP, CLS (plus FCP, TTFB) | `percentile_cont(0.75)` over real signed-in visits, last 28 days | `/dev/performance`, overall and per route |
+| Browser | Page switch (ours) | NAV: time from an in-app navigation starting (sidebar link, memo week, back/forward) until the new URL shows with no loading skeleton | `percentile_cont(0.75)`, last 28 days, by destination route | `/dev/performance`, row "Page switch" |
 | Browser (lab) | Lighthouse | LCP, CLS, TBT, performance and accessibility scores | median of 3 runs on `/` and `/auth/login` | PR check "Lighthouse (public pages)", job summary and artifact |
 | Database | USE (Brendan Gregg), pg_stat_statements | Slowest statements | top 15 by total execution time, with calls, mean and max | `/dev/performance` |
 | Usage | HEART (Rodden, Hutchinson, Fu) | Adoption | weekly active users ÷ enrolled roster | `/dev/performance` |
@@ -35,6 +36,7 @@ The targets are defined once in `shared/contracts/metrics.ts` (`SLO`), and the p
 | LCP | p75 ≤ 2.5 s | web.dev "good" threshold. |
 | INP | p75 ≤ 200 ms | web.dev "good" threshold. |
 | CLS | p75 ≤ 0.1 | web.dev "good" threshold. |
+| Page switch (NAV) | p75 ≤ 1 s | About the limit for keeping a user's flow of thought (Nielsen's 1-second limit). Anything slower feels like waiting. |
 | MCF completion | ≥ 90% per campus week | Matches the weekly memo's "mentees OK" bar. |
 
 Adoption, engagement and retention have no target yet. Collect a few weeks first, then set targets from the baseline.
@@ -45,6 +47,7 @@ Combined statement: **99.5% of API requests succeed, and 95% of them in under 50
 
 - **RED.** `backend/src/middleware/request-logger.ts` records every finished request under its Express route pattern (`/api/users/:uid`, never the raw URL) in `backend/src/utils/request-metrics.ts`. Counts are in memory, keep the last 5,000 requests per route, and reset on deploy. That is enough to check a release. For history, use Railway's own service metrics (CPU, memory, network).
 - **Web Vitals.** `components/metrics/web-vitals-reporter.tsx` (mounted in the root layout) uses `useReportWebVitals`, batches samples and sends them with `navigator.sendBeacon` to the same-origin `/api/vitals` route, which forwards them to `POST /api/metrics/web-vitals`. Only signed-in visits are stored. A sample is the metric name, value, rating and route pattern (ids become `:id`); no user id is kept. Samples older than 90 days are pruned.
+- **Page switches.** Core Web Vitals only describe a tab's first load, so moving between dashboard pages was invisible to them. `instrumentation-client.ts` hooks `onRouterTransitionStart`, and `lib/page-switch-timer.ts` checks every animation frame until the URL has changed and no `[data-slot="skeleton"]` element is left (the shared `Skeleton` component). Switches still loading after 30 s are recorded as 30 s. A newer navigation cancels the timing of an older one, and a switch in a hidden tab is dropped. Pages that show loading some other way (a spinner, "Loading…" text) should use `Skeleton`, or the timer stops too early. Soft-navigation Web Vitals, which only some Chrome versions send, are ignored so Web Vitals stay first-load only.
 - **Slow queries.** `perf_slow_queries()` reads `extensions.pg_stat_statements` (on by default in Supabase). It returns normalized SQL only: pg_stat_statements never stores parameter values.
 - **Usage.** The auth middleware writes one `app_usage_daily` row per signed-in user per day.
 - **Lighthouse.** `.github/workflows/lighthouse.yml` builds the frontend with placeholder Supabase settings and runs `@lhci/cli` against `.lighthouserc.json`. Thresholds warn and never block a merge. Reports stay in the workflow's artifacts and are not uploaded to a third-party server.

@@ -100,16 +100,17 @@ function WebVitalsSection({ section }: { section: PerformanceReport["webVitals"]
   const byRoute = section.data.rows.filter((r) => r.route != null);
   const target = (name: string) => SLO.webVitalsP75[name as keyof typeof SLO.webVitalsP75];
   const show = (name: string, v: number) => (name === "CLS" ? v.toFixed(3) : ms(v));
+  const label = (name: string) => (name === "NAV" ? "Page switch" : name);
   return (
     <Section
-      title="Core Web Vitals (p75)"
-      description={`75th percentile of real signed-in visits over the last ${section.data.days} days, the way Google rates a page.`}
+      title="Core Web Vitals and page switches (p75)"
+      description={`75th percentile of real signed-in visits over the last ${section.data.days} days, the way Google rates a page. Web Vitals cover a tab's first load; "Page switch" covers every move inside the app (sidebar links, memo weeks), from click until the new page shows with no loading skeleton.`}
     >
       <SectionError error={section.error} />
       <div className="flex flex-wrap gap-6 text-sm">
         {overall.map((r) => (
           <span key={r.name}>
-            {r.name} {show(r.name, r.p75)} <SloBadge value={r.p75} target={target(r.name)} atMost /> target ≤{" "}
+            {label(r.name)} {show(r.name, r.p75)} <SloBadge value={r.p75} target={target(r.name)} atMost /> target ≤{" "}
             {show(r.name, target(r.name))} ({r.samples} samples)
           </span>
         ))}
@@ -130,7 +131,7 @@ function WebVitalsSection({ section }: { section: PerformanceReport["webVitals"]
             {byRoute.map((r) => (
               <TableRow key={`${r.route} ${r.name}`}>
                 <TableCell className="font-mono text-xs">{r.route}</TableCell>
-                <TableCell>{r.name}</TableCell>
+                <TableCell>{label(r.name)}</TableCell>
                 <TableCell className="text-right">{show(r.name, r.p75)}</TableCell>
                 <TableCell className="text-right">{r.samples}</TableCell>
                 <TableCell className="text-right">

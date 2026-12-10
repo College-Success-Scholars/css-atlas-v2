@@ -5,9 +5,10 @@
  * @module frontend/components/metrics
  *
  * Collects Core Web Vitals from real visits (Next.js useReportWebVitals) and
- * sends them to the same-origin /api/vitals route, which forwards them to the
- * backend. Samples are batched and sent with navigator.sendBeacon when the
- * page is hidden, so CLS and INP (which finalize late) are not lost.
+ * queues them (lib/web-vitals-queue.ts) for the same-origin /api/vitals route,
+ * which forwards them to the backend. The queue is flushed when the page is
+ * hidden, so CLS and INP (which finalize late) are not lost. Page-switch
+ * samples (NAV) come from instrumentation-client.ts and share the queue.
  *
  * Only the metric name, value, rating and route pattern are sent. No user id,
  * no query string, no page content.
@@ -16,35 +17,33 @@ import { useReportWebVitals } from "next/web-vitals";
 import { WEB_VITAL_NAMES, type WebVitalSample } from "@css-atlas/shared/contracts/metrics";
 import { webVitalsRoute } from "@/lib/web-vitals-route";
 import { usePageHide } from "@/hooks/use-page-hide";
+import { flushSamples, queueSample } from "@/lib/web-vitals-queue";
 
-const ENDPOINT = "/api/vitals";
-const MAX_BATCH = 20;
 const TRACKED = new Set<string>(WEB_VITAL_NAMES);
 
-let queue: WebVitalSample[] = [];
-
-function flush() {
-  if (queue.length === 0) return;
-  const body = JSON.stringify({ samples: queue.slice(0, MAX_BATCH) });
-  queue = queue.slice(MAX_BATCH);
-  // Best effort: if the browser refuses the beacon, these samples are dropped.
-  navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: "application/json" }));
+/** The page a metric belongs to. A load's LCP can finish after the user has already moved on, so prefer the URL web-vitals recorded. */
+function metricPathname(metric: object): string {
+  const url = "navigationURL" in metric && typeof metric.navigationURL === "string" ? metric.navigationURL : location.href;
+  return new URL(url, location.href).pathname;
 }
 
 // A stable function reference, so Next does not report the same metric twice.
 const handleMetric: Parameters<typeof useReportWebVitals>[0] = (metric) => {
   if (!TRACKED.has(metric.name)) return;
-  queue.push({
+  // Next asks for soft-navigation metrics too, but only some browsers send them.
+  // In-app switches are timed in every browser by NAV (lib/page-switch-timer.ts),
+  // so Web Vitals stay what Google measures: a tab's first load.
+  if (String(metric.navigationType) === "soft-navigation") return;
+  queueSample({
     name: metric.name as WebVitalSample["name"],
     value: metric.value,
     rating: metric.rating ?? null,
-    route: webVitalsRoute(window.location.pathname),
+    route: webVitalsRoute(metricPathname(metric)),
   });
-  if (queue.length >= MAX_BATCH) flush();
 };
 
 export function WebVitalsReporter() {
   useReportWebVitals(handleMetric);
-  usePageHide(flush);
+  usePageHide(flushSamples);
   return null;
 }
