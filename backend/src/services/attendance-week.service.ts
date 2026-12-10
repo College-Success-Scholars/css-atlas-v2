@@ -30,9 +30,14 @@ import {
   getWeekFetchEnd,
 } from "./time.service.js";
 import {
+  enrichWithScholarNames,
+  fetchFrontDeskLogs,
+  fetchStudySessionLogs,
   getFrontDeskCompletedSessions,
+  getScholarsWithValidEntryExit,
   getStudySessionCompletedSessions,
 } from "./session-log.service.js";
+import { SESSION_TYPE_FRONT_DESK } from "../models/session-log.model.js";
 import { computeWeeklyMinutesByUid } from "./weekly-minutes.service.js";
 import { fetchAllUsersForMemo, isEligibleScholar } from "./user.service.js";
 import { EMPTY_WEEKLY_MINUTES } from "../models/weekly-minutes.model.js";
@@ -263,18 +268,23 @@ export async function getCampusWeekAttendance(
   const fetchEnd = getWeekFetchEnd(range);
   const weekRange = { startDate: range.startDate, endDate: range.endDate };
 
-  const [users, fdSessions, ssSessions, excuses] = await Promise.all([
+  // Scholar names come from the roster read here, not a second lookup after the logs.
+  const [users, fdRows, ssRows, excuses] = await Promise.all([
     fetchAllUsersForMemo(),
-    getFrontDeskCompletedSessions({
-      startDate: range.startDate,
-      endDate: fetchEnd,
-    }),
-    getStudySessionCompletedSessions({
-      startDate: range.startDate,
-      endDate: fetchEnd,
-    }),
+    fetchFrontDeskLogs({ startDate: range.startDate, endDate: fetchEnd }),
+    fetchStudySessionLogs({ startDate: range.startDate, endDate: fetchEnd }),
     fetchExcusesForWeekStart(weekStart),
   ]);
+  const names = new Map<string, string>();
+  for (const user of users) {
+    const name = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+    if (user.uid && name) names.set(user.uid, name);
+  }
+  const fdSessions = enrichWithScholarNames(
+    getScholarsWithValidEntryExit(fdRows, undefined, { sessionType: SESSION_TYPE_FRONT_DESK }),
+    names,
+  );
+  const ssSessions = enrichWithScholarNames(getScholarsWithValidEntryExit(ssRows), names);
 
   const fdMinutes = computeWeeklyMinutesByUid(fdSessions, weekRange);
   const ssMinutes = computeWeeklyMinutesByUid(ssSessions, weekRange);
