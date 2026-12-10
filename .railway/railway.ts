@@ -57,6 +57,8 @@ export default defineRailway((ctx) => {
       BACKEND_URL: preserve(),
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: preserve(),
       NEXT_PUBLIC_SUPABASE_URL: preserve(),
+      // Build-time only: uploads source maps to Sentry (Dockerfile.frontend ARG).
+      SENTRY_AUTH_TOKEN: preserve(),
     },
   });
 
@@ -80,7 +82,10 @@ export default defineRailway((ctx) => {
     env: {
       CORS_ORIGIN: preserve(),
       SUPABASE_PUBLISHABLE_KEY: preserve(),
-      // Tutoring and performance metrics (web_vitals, app_usage_daily) use the service role.
+      // Sentry project css-atlas-server; read by @sentry/node in src/instrument.ts.
+      SENTRY_DSN: preserve(),
+      SENTRY_ENVIRONMENT: preserve(),
+      // Tutoring and performance metrics (app_usage_daily) use the service role.
       SUPABASE_SERVICE_ROLE_KEY: preserve(),
       SUPABASE_URL: preserve(),
     },

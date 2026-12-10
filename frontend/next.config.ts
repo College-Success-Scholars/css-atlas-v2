@@ -36,8 +36,8 @@ const nextConfig: NextConfig = {
 // Sentry build-time instrumentation. Source maps are uploaded only when
 // SENTRY_AUTH_TOKEN is set (the Railway build); otherwise this step is skipped.
 export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
+  org: "css-atlas",
+  project: "css-atlas-frontend",
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.CI,
   telemetry: false,

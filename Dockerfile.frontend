@@ -28,6 +28,10 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     BACKEND_URL=$BACKEND_URL \
     NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
 
+# Build-only secret: lets `next build` upload source maps to Sentry so
+# production stack traces are readable. Not copied into the runtime image.
+ARG SENTRY_AUTH_TOKEN
+
 RUN npm run build -w @css-atlas/shared -w @css-atlas/frontend
 
 # ── Runtime ──────────────────────────────────────────────────────────────────
