@@ -13,10 +13,12 @@
  * Only the metric name, value, rating and route pattern are sent. No user id,
  * no query string, no page content.
  */
+import { Suspense } from "react";
 import { useReportWebVitals } from "next/web-vitals";
 import { WEB_VITAL_NAMES, type WebVitalSample } from "@css-atlas/shared/contracts/metrics";
 import { webVitalsRoute } from "@/lib/web-vitals-route";
 import { usePageHide } from "@/hooks/use-page-hide";
+import { useRouteCommits } from "@/hooks/use-route-commits";
 import { flushSamples, queueSample } from "@/lib/web-vitals-queue";
 
 const TRACKED = new Set<string>(WEB_VITAL_NAMES);
@@ -42,8 +44,18 @@ const handleMetric: Parameters<typeof useReportWebVitals>[0] = (metric) => {
   });
 };
 
+function RouteCommits() {
+  useRouteCommits();
+  return null;
+}
+
 export function WebVitalsReporter() {
   useReportWebVitals(handleMetric);
   usePageHide(flushSamples);
-  return null;
+  // useSearchParams needs a Suspense boundary so static pages still prerender.
+  return (
+    <Suspense fallback={null}>
+      <RouteCommits />
+    </Suspense>
+  );
 }

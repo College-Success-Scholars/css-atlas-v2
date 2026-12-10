@@ -2,23 +2,16 @@ import { describe, expect, it } from "vitest";
 import { isSettled, rateSwitch } from "./page-switch-timer";
 
 describe("isSettled", () => {
-  const memo = { from: "/dashboard/memo?week=12" };
-  const target = "/dashboard/memo?week=11";
-
-  it("waits while the old page is still showing", () => {
-    expect(isSettled({ ...memo, href: memo.from, loading: false })).toBe(false);
+  it("waits until the new route has rendered", () => {
+    expect(isSettled({ committedSinceStart: false, loading: false })).toBe(false);
   });
 
   it("waits while the new page still shows a loading skeleton", () => {
-    expect(isSettled({ ...memo, href: target, loading: true })).toBe(false);
+    expect(isSettled({ committedSinceStart: true, loading: true })).toBe(false);
   });
 
-  it("settles once the new page shows with no skeleton", () => {
-    expect(isSettled({ ...memo, href: target, loading: false })).toBe(true);
-  });
-
-  it("settles on a redirect to a different page", () => {
-    expect(isSettled({ ...memo, href: "/auth/login", loading: false })).toBe(true);
+  it("settles once the new route has rendered with no skeleton", () => {
+    expect(isSettled({ committedSinceStart: true, loading: false })).toBe(true);
   });
 });
 
