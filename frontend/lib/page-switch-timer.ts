@@ -20,7 +20,7 @@ export const PAGE_SWITCH_TIMEOUT_MS = 30_000;
 /** What "still loading" looks like on screen: the shared Skeleton component. */
 const LOADING_SELECTOR = '[data-slot="skeleton"]';
 
-type Pending = { id: number; from: string; target: string; route: string; startedAt: number };
+type Pending = { id: number; from: string; route: string; startedAt: number };
 
 let pending: Pending | null = null;
 let nextId = 0;
@@ -42,12 +42,11 @@ function dropPendingWhenHidden(): void {
 const hrefOf = (url: URL | Location) => url.pathname + url.search;
 
 /**
- * Settled = the router has committed (the URL is the target, or moved somewhere
- * else, e.g. a redirect) and nothing on screen is a loading skeleton.
+ * Settled = the router has committed (the URL left the page we started on: the
+ * target, or a redirect elsewhere) and nothing on screen is a loading skeleton.
  */
-export function isSettled(state: { href: string; from: string; target: string; loading: boolean }): boolean {
-  const arrived = state.href === state.target || state.href !== state.from;
-  return arrived && !state.loading;
+export function isSettled(state: { href: string; from: string; loading: boolean }): boolean {
+  return state.href !== state.from && !state.loading;
 }
 
 export function rateSwitch(ms: number): NonNullable<WebVitalSample["rating"]> {
@@ -58,8 +57,14 @@ export function rateSwitch(ms: number): NonNullable<WebVitalSample["rating"]> {
 export function startPageSwitch(url: string, startedAt: number): void {
   dropPendingWhenHidden();
   const target = new URL(url, location.href);
+  const from = hrefOf(location);
+  // Clicking the link for the page already open is not a switch; timing it would log a near-zero sample.
+  if (hrefOf(target) === from) {
+    pending = null;
+    return;
+  }
   const id = ++nextId;
-  pending = { id, from: hrefOf(location), target: hrefOf(target), route: webVitalsRoute(target.pathname), startedAt };
+  pending = { id, from, route: webVitalsRoute(target.pathname), startedAt };
 
   const check = () => {
     // A newer navigation replaced this one, or the tab was hidden; only the latest visible switch is timed.
@@ -68,7 +73,6 @@ export function startPageSwitch(url: string, startedAt: number): void {
     const settled = isSettled({
       href: hrefOf(location),
       from: pending.from,
-      target: pending.target,
       loading: document.querySelector(LOADING_SELECTOR) !== null,
     });
     if (settled || elapsed >= PAGE_SWITCH_TIMEOUT_MS) {
