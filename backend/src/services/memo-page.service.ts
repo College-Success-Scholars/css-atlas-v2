@@ -20,7 +20,7 @@
  * - HTTP request/response logic
  */
 import { campusWeekToDateRange, dateToCampusWeek, freshmanCohortYear, getWeekFetchEnd, sophomoreCohortYear } from "./time.service.js";
-import { fetchTeamLeaders, isEligibleScholar, isTeamLeaderForPerformance } from "./user.service.js";
+import { fetchAllUsersForMemo, fetchTeamLeaders, isEligibleScholar, isTeamLeaderForPerformance } from "./user.service.js";
 import { fetchMenteeTeamLeaderIndex, teamLeaderLabelForScholar } from "./mentee.service.js";
 import {
   getCampusWeekAttendance,
@@ -316,7 +316,16 @@ export async function getMemoPageData(weekNum: number) {
   const now = new Date();
   const lastWeekThrough = comparableLastWeekThroughDate(now, weekNum, currentCampusWeek);
 
+  // Shift compliance needs only the roster, so it starts as soon as the roster
+  // arrives instead of after the slowest read below.
+  const complianceRead = range
+    ? fetchAllUsersForMemo().then((users) =>
+      getShiftComplianceForScholars(users.filter(isEligibleScholar).map((user) => user.uid), range)
+    )
+    : Promise.resolve(new Map<string, ScholarShiftCompliance>());
+
   const [
+    complianceByScholarId,
     attendance,
     trafficWeeklyData,
     trafficEntryCountForSelectedWeek,
@@ -329,6 +338,7 @@ export async function getMemoPageData(weekNum: number) {
     wplRowsWithLate,
     tutorReportLogs,
   ] = await Promise.all([
+    complianceRead,
     getCampusWeekAttendance(weekNum),
     getTrafficEntryCountsForWeeks(weekNumbers),
     getTrafficEntryCountForWeek(weekNum),
@@ -349,12 +359,6 @@ export async function getMemoPageData(weekNum: number) {
   const enrolledScholars = allUsers.filter(isEligibleScholar);
   const completedStudy = attendance.ssSessions;
   const completedFd = attendance.fdSessions;
-  const complianceByScholarId = range
-    ? await getShiftComplianceForScholars(
-      enrolledScholars.map((user) => user.uid),
-      range
-    )
-    : new Map<string, ScholarShiftCompliance>();
 
   const gradeBreakdown = buildGradeBreakdown(whafRowsWithLate, undefined, menteeUids);
 
