@@ -24,6 +24,20 @@ type Pending = { id: number; from: string; target: string; route: string; starte
 
 let pending: Pending | null = null;
 let nextId = 0;
+let watchingVisibility = false;
+
+/**
+ * A hidden tab does not paint, so its time says nothing about loading. Browsers
+ * also pause requestAnimationFrame there, so the frame loop cannot see the tab
+ * was hidden; drop the pending switch the moment it is.
+ */
+function dropPendingWhenHidden(): void {
+  if (watchingVisibility) return;
+  watchingVisibility = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") pending = null;
+  });
+}
 
 const hrefOf = (url: URL | Location) => url.pathname + url.search;
 
@@ -42,18 +56,14 @@ export function rateSwitch(ms: number): NonNullable<WebVitalSample["rating"]> {
 }
 
 export function startPageSwitch(url: string, startedAt: number): void {
+  dropPendingWhenHidden();
   const target = new URL(url, location.href);
   const id = ++nextId;
   pending = { id, from: hrefOf(location), target: hrefOf(target), route: webVitalsRoute(target.pathname), startedAt };
 
   const check = () => {
-    // A newer navigation replaced this one; only the latest is timed.
+    // A newer navigation replaced this one, or the tab was hidden; only the latest visible switch is timed.
     if (pending?.id !== id) return;
-    // A hidden tab does not paint, so its time says nothing about loading.
-    if (document.visibilityState === "hidden") {
-      pending = null;
-      return;
-    }
     const elapsed = performance.now() - pending.startedAt;
     const settled = isSettled({
       href: hrefOf(location),
