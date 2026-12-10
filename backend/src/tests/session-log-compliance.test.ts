@@ -148,9 +148,8 @@ describe("getShiftComplianceForScholars", () => {
     vi.clearAllMocks();
   });
 
-  it("reads multiple scholar IDs through direct bounded assignment and log batches", async () => {
+  it("reads the week's assignments and logs once, then keeps the requested scholars", async () => {
     const assignmentEq = vi.fn().mockResolvedValue({ data: [], error: null });
-    const assignmentIn = vi.fn().mockReturnValue({ eq: assignmentEq });
     const frontDeskQuery = {
       data: [],
       error: null,
@@ -177,7 +176,7 @@ describe("getShiftComplianceForScholars", () => {
     studySessionQuery.in.mockReturnValue(studySessionQuery);
     const from = vi.fn((table: string) => {
       if (table === "scholar_shift_assignments") {
-        return { select: vi.fn().mockReturnValue({ in: assignmentIn }) };
+        return { select: vi.fn().mockReturnValue({ eq: assignmentEq }) };
       }
       if (table === "front_desk_logs") {
         return { select: vi.fn().mockReturnValue(frontDeskQuery) };
@@ -189,7 +188,7 @@ describe("getShiftComplianceForScholars", () => {
     });
     mocks.getSupabaseClient.mockReturnValue({ from });
 
-    await expect(getShiftComplianceForScholars(["S1", "S2"], range)).resolves.toEqual(
+    await expect(getShiftComplianceForScholars(Promise.resolve(["S1", "S2"]), range)).resolves.toEqual(
       new Map([
         ["S1", { fdCompliance: { insideMinutes: 0, outsideMinutes: 0, noShowCount: 0, dates: [] }, ssCompliance: { insideMinutes: 0, outsideMinutes: 0, noShowCount: 0, dates: [] } }],
         ["S2", { fdCompliance: { insideMinutes: 0, outsideMinutes: 0, noShowCount: 0, dates: [] }, ssCompliance: { insideMinutes: 0, outsideMinutes: 0, noShowCount: 0, dates: [] } }],
@@ -202,12 +201,6 @@ describe("getShiftComplianceForScholars", () => {
       "front_desk_logs",
       "study_session_logs",
     ]);
-    expect(assignmentIn).toHaveBeenCalledTimes(1);
-    expect(assignmentIn).toHaveBeenCalledWith("scholar_id", ["S1", "S2"]);
-    expect(assignmentEq).toHaveBeenCalledTimes(1);
-    expect(frontDeskQuery.in).toHaveBeenCalledTimes(1);
-    expect(frontDeskQuery.in).toHaveBeenCalledWith("scholar_uid", ["S1", "S2"]);
-    expect(studySessionQuery.in).toHaveBeenCalledTimes(1);
-    expect(studySessionQuery.in).toHaveBeenCalledWith("scholar_uid", ["S1", "S2"]);
+    expect(assignmentEq).toHaveBeenCalledWith("is_active", true);
   });
 });

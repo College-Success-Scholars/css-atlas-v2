@@ -4,6 +4,7 @@
     ".": {
       "entry": [
         "scripts/*.mjs",
+        "scripts/perf/*.mjs",
         "tools/**/*.mjs"
       ],
       "project": [

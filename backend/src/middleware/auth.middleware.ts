@@ -44,6 +44,27 @@ export interface AuthenticatedRequest extends Request {
   accessToken?: string;
 }
 
+/** The `sub` claim of a JWT, unverified. Only a hint for starting reads early. */
+function tokenSubject(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown };
+    return typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+function readProfileWithRoster(supabase: ReturnType<typeof getSupabaseClient>, userId: string) {
+  // Pin the FK: junction-shaped tables (e.g. mentee_meeting_preferences) make
+  // a bare user_roster(*) embed ambiguous (PGRST201).
+  // Wrapped in a Promise so the request is sent now (the builder is lazy).
+  return Promise.resolve(supabase
+    .from("profiles")
+    .select("*, user_roster!profiles_student_id_fkey(*)")
+    .eq("id", userId)
+    .maybeSingle());
+}
+
 async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return false;
@@ -55,6 +76,14 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
   } catch {
     return false;
   }
+
+  // The profile read below is authorized by the same token (RLS), so it runs
+  // alongside verification instead of after it. Its result is used only once
+  // getUser confirms the token and the user id it was keyed on.
+  const claimedUserId = tokenSubject(token);
+  const supabase = getSupabaseClient();
+  const profileRead = claimedUserId ? readProfileWithRoster(supabase, claimedUserId) : null;
+  profileRead?.catch(() => undefined);
 
   // Verify token with publishable key client
   const { data: { user }, error } = await authSupabase.auth.getUser(token);
@@ -68,15 +97,10 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
   // embed errors — otherwise a join failure looks like "no profile" and the
   // dashboard loops users into /auth/complete-profile while INSERT hits
   // profiles_pkey.
-  const supabase = getSupabaseClient();
-  // Pin the FK: junction-shaped tables (e.g. mentee_meeting_preferences) make
-  // a bare user_roster(*) embed ambiguous (PGRST201).
   let profile: ProfilesRow | null = null;
-  const withRoster = await supabase
-    .from("profiles")
-    .select("*, user_roster!profiles_student_id_fkey(*)")
-    .eq("id", user.id)
-    .maybeSingle();
+  const withRoster = await (claimedUserId === user.id && profileRead
+    ? profileRead
+    : readProfileWithRoster(supabase, user.id));
   if (withRoster.error) {
     console.error("[auth] profiles+user_roster select failed; retrying profiles-only", {
       userId: user.id,

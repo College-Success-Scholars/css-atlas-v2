@@ -23,7 +23,6 @@ import { getSupabaseClient } from "../supabase/client.js";
 import {
   addEasternCalendarDays,
   campusWeekToDateRange,
-  dateToCampusWeek,
   getStartOfDayEastern,
   getWeekFetchEnd,
 } from "./time.service.js";
@@ -128,11 +127,19 @@ export function getTrafficSessions(rows: TrafficRow[]): TrafficSession[] {
   return result;
 }
 
+/**
+ * Entries that fall in the campus week. Weeks are contiguous Eastern days, so
+ * the week's bounds are computed once instead of the week of every row.
+ */
 export function getEntryCountByWeek(rows: TrafficRow[], weekNumber: number): number {
+  const range = campusWeekToDateRange(weekNumber);
+  if (!range) return 0;
+  const startMs = range.startDate.getTime();
+  const endExclusiveMs = addEasternCalendarDays(range.endDate, 1).getTime();
   return rows.filter((row) => {
     if (!isTrafficEntry(row)) return false;
-    const week = dateToCampusWeek(new Date(row.created_at));
-    return week === weekNumber;
+    const createdMs = new Date(row.created_at).getTime();
+    return createdMs >= startMs && createdMs < endExclusiveMs;
   }).length;
 }
 
