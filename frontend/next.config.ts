@@ -14,6 +14,7 @@
  * - Route configuration (that's in app/ directory structure)
  */
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,4 +33,12 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: repoRoot,
 };
 
-export default nextConfig;
+// Sentry build-time instrumentation. Source maps are uploaded only when
+// SENTRY_AUTH_TOKEN is set (the Railway build); otherwise this step is skipped.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+});

@@ -47,4 +47,4 @@ COPY --from=build /app/backend/dist backend/dist
 # docker compose at container start. Nothing is baked into the image.
 WORKDIR /app/backend
 EXPOSE 3001
-CMD ["node", "dist/server.js"]
+CMD ["node", "--import", "./dist/instrument.js", "dist/server.js"]
