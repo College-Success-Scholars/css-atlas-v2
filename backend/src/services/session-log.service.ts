@@ -149,27 +149,21 @@ export async function fetchStudySessionLogs(options?: {
   return (data ?? []).map((row) => toSessionLogRowStudy(row as StudySessionLogRow));
 }
 
-async function fetchActiveShiftAssignments(
-  scholarIds: string[]
-): Promise<ScholarShiftAssignment[]> {
-  if (scholarIds.length === 0) return [];
+async function fetchActiveShiftAssignments(): Promise<ScholarShiftAssignment[]> {
   // The generated database types predate this live table.
   const supabase = getSupabaseClient() as unknown as {
     from: (table: string) => {
       select: (columns: string) => {
-        in: (column: string, values: string[]) => {
-          eq: (column: string, value: boolean) => Promise<{
-            data: unknown;
-            error: unknown;
-          }>;
-        };
+        eq: (column: string, value: boolean) => Promise<{
+          data: unknown;
+          error: unknown;
+        }>;
       };
     };
   };
   const { data, error } = await supabase
     .from("scholar_shift_assignments")
     .select("scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .in("scholar_id", scholarIds)
     .eq("is_active", true);
   if (error) throw error;
   return (data ?? []) as ScholarShiftAssignment[];
@@ -594,28 +588,25 @@ export function buildShiftComplianceForScholars(
   return result;
 }
 
+/**
+ * Shift compliance for the scholars `scholarIds` resolves to. The week's reads
+ * do not depend on the scholar list, so they start before it is known.
+ */
 export async function getShiftComplianceForScholars(
-  scholarIds: string[],
+  scholarIds: Promise<ReadonlyArray<string>>,
   range: ShiftComplianceDateRange
 ): Promise<Map<string, ScholarShiftCompliance>> {
-  const uniqueIds = [...new Set(scholarIds.filter(Boolean))];
-  if (uniqueIds.length === 0) return new Map();
   const normalizedRange = normalizeComplianceRange(range);
   const endExclusive = addEasternCalendarDays(normalizedRange.endDate, 1);
   const logEndDate = new Date(endExclusive.getTime() - 1);
-  const [assignments, frontDeskRows, studySessionRows] = await Promise.all([
-    fetchActiveShiftAssignments(uniqueIds),
-    fetchFrontDeskLogs({
-      scholarUids: uniqueIds,
-      startDate: normalizedRange.startDate,
-      endDate: logEndDate,
-    }),
-    fetchStudySessionLogs({
-      scholarUids: uniqueIds,
-      startDate: normalizedRange.startDate,
-      endDate: logEndDate,
-    }),
+  const [ids, assignments, frontDeskRows, studySessionRows] = await Promise.all([
+    scholarIds,
+    fetchActiveShiftAssignments(),
+    fetchFrontDeskLogs({ startDate: normalizedRange.startDate, endDate: logEndDate }),
+    fetchStudySessionLogs({ startDate: normalizedRange.startDate, endDate: logEndDate }),
   ]);
+  const uniqueIds = [...new Set(ids.filter(Boolean))];
+  if (uniqueIds.length === 0) return new Map();
   return buildShiftComplianceForScholars(
     uniqueIds,
     assignments,

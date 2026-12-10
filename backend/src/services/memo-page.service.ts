@@ -316,11 +316,12 @@ export async function getMemoPageData(weekNum: number) {
   const now = new Date();
   const lastWeekThrough = comparableLastWeekThroughDate(now, weekNum, currentCampusWeek);
 
-  // Shift compliance needs only the roster, so it starts as soon as the roster
-  // arrives instead of after the slowest read below.
+  // Shift compliance needs only the roster, so it runs alongside the reads
+  // below instead of after the slowest of them.
   const complianceRead = range
-    ? fetchAllUsersForMemo().then((users) =>
-      getShiftComplianceForScholars(users.filter(isEligibleScholar).map((user) => user.uid), range)
+    ? getShiftComplianceForScholars(
+      fetchAllUsersForMemo().then((users) => users.filter(isEligibleScholar).map((user) => user.uid)),
+      range,
     )
     : Promise.resolve(new Map<string, ScholarShiftCompliance>());
 
