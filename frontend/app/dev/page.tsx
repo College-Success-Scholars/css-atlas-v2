@@ -74,7 +74,7 @@ export default function DevPage() {
           href="/dev/performance"
           className="text-primary hover:underline text-sm font-medium"
         >
-          Performance (API, Web Vitals, slow queries, usage) →
+          Performance (slow queries, usage) →
         </Link>
         <Link
           href="/dev/schedule-views"

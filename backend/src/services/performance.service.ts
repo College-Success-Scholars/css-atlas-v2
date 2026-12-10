@@ -2,31 +2,20 @@
  * @file performance.service.ts
  * @module backend/services
  *
- * Performance measurement: stores Web Vitals samples and daily active users,
- * and assembles the developer performance report (RED per route, Web Vitals
- * p75, slow queries from pg_stat_statements, HEART usage and MCF completion).
+ * The developer performance report: slow queries from pg_stat_statements,
+ * HEART usage per active user and MCF completion. Page speed, API latency and
+ * errors are measured by Sentry, not here.
  *
- * web_vitals and app_usage_daily have no client RLS policies, so this service
- * reads and writes them with the service role. Neither table holds anything
- * but a user id and a date (usage) or an anonymous number and route (vitals).
+ * app_usage_daily has no client RLS policies, so this service reads it with
+ * the service role. It holds only a user id and a date.
  */
 import { easternIsoDate } from "@css-atlas/shared/eastern-time";
-import type {
-  McfWeek,
-  PerformanceReport,
-  SlowQuery,
-  UsageStats,
-  WebVitalP75,
-  WebVitalSample,
-} from "@css-atlas/shared/contracts/metrics";
+import type { McfWeek, PerformanceReport, SlowQuery, UsageStats } from "@css-atlas/shared/contracts/metrics";
 import { getSupabaseServiceRoleClient } from "../supabase/client.js";
-import { summarizeRequests } from "../utils/request-metrics.js";
 import { buildTeamLeaderFormStatsForWeek, countableFormRequired, getMcfFormLogsForWeekWithLate } from "./form-log.service.js";
 import { dateToCampusWeek } from "./time.service.js";
 import { fetchTeamLeaders } from "./user.service.js";
 
-const API_WINDOW_MINUTES = 60;
-const VITALS_DAYS = 28;
 const MCF_WEEKS = 4;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -101,43 +90,6 @@ async function readUsage(now: Date): Promise<UsageStats> {
 }
 
 // ---------------------------------------------------------------------------
-// Web Vitals
-// ---------------------------------------------------------------------------
-
-let lastPrunedAt = 0;
-const VITALS_KEEP_DAYS = 90;
-
-/** Store one page view's samples. Prunes samples older than 90 days at most once a day. */
-export async function saveWebVitals(samples: readonly WebVitalSample[], now: Date): Promise<{ accepted: number }> {
-  if (samples.length === 0) return { accepted: 0 };
-  const supabase = getSupabaseServiceRoleClient();
-  const { error } = await supabase.from("web_vitals").insert(
-    samples.map((s) => ({ name: s.name, value: s.value, rating: s.rating ?? null, route: s.route })),
-  );
-  if (error) throw error;
-
-  if (now.getTime() - lastPrunedAt > ONE_DAY_MS) {
-    lastPrunedAt = now.getTime();
-    const cutoff = new Date(now.getTime() - VITALS_KEEP_DAYS * ONE_DAY_MS).toISOString();
-    const pruned = await supabase.from("web_vitals").delete().lt("created_at", cutoff);
-    if (pruned.error) console.error("[vitals] prune failed", { message: pruned.error.message });
-  }
-  return { accepted: samples.length };
-}
-
-async function readWebVitals(now: Date): Promise<WebVitalP75[]> {
-  const since = new Date(now.getTime() - VITALS_DAYS * ONE_DAY_MS).toISOString();
-  const { data, error } = await getSupabaseServiceRoleClient().rpc("perf_web_vitals_p75", { p_since: since });
-  if (error) throw error;
-  return ((data ?? []) as { name: string; route: string | null; p75: number; samples: number }[]).map((r) => ({
-    name: r.name,
-    route: r.route,
-    p75: Number(r.p75),
-    samples: Number(r.samples),
-  }));
-}
-
-// ---------------------------------------------------------------------------
 // Slow queries
 // ---------------------------------------------------------------------------
 
@@ -192,16 +144,13 @@ async function settle<T>(read: Promise<T>, empty: T): Promise<{ data: T; error: 
 }
 
 export async function getPerformanceReport(now: Date): Promise<PerformanceReport> {
-  const [webVitals, slowQueries, usage, mcf] = await Promise.all([
-    settle(readWebVitals(now), []),
+  const [slowQueries, usage, mcf] = await Promise.all([
     settle(readSlowQueries(), []),
     settle<UsageStats | null>(readUsage(now), null),
     settle(readMcfCompletion(now), []),
   ]);
   return {
     generatedAt: now.toISOString(),
-    api: summarizeRequests(API_WINDOW_MINUTES, now.getTime()),
-    webVitals: { data: { days: VITALS_DAYS, rows: webVitals.data }, error: webVitals.error },
     slowQueries,
     usage,
     mcf,

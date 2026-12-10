@@ -26,6 +26,7 @@
     },
     "backend": {
       "entry": [
+        "src/instrument.ts",
         "src/domains/notifications/detectors/*-detector.ts",
         "src/domains/notifications/__manual_test__/*.ts",
         "scripts/**/*.{ts,mjs}"

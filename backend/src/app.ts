@@ -25,6 +25,7 @@
  * - Process lifecycle (startup, shutdown — that's server.ts)
  */
 import express from "express";
+import * as Sentry from "@sentry/node";
 import cors from "cors";
 import devRoutes from "./routes/dev.routes.js";
 import memoRoutes from "./routes/memo.routes.js";
@@ -80,6 +81,8 @@ app.use(attendanceRoutes); // contract-backed: paths come from @css-atlas/shared
 app.use(hoursBenchmarkRoutes);
 app.use(metricsRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/metrics
 
+// Reports unhandled errors to Sentry, then hands them to our own JSON error handler.
+Sentry.setupExpressErrorHandler(app);
 app.use(errorHandler);
 
 export { app };
