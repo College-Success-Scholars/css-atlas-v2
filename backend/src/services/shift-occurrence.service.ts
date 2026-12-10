@@ -3,6 +3,16 @@ import { SHIFT_GRACE_MINUTES } from "../models/session-log.model.js";
 import type { ScholarShiftAssignment, SessionLogRow } from "../models/session-log.model.js";
 
 const MS_PER_MINUTE = 60 * 1000;
+const easternWallClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: EASTERN_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
 
 export interface ShiftOccurrenceMatch {
   entry: SessionLogRow | null;
@@ -22,19 +32,8 @@ export function easternTimestamp(date: Date, time: string): Date {
   const { year, month, day } = getEasternDateParts(date);
   const targetWallTime = Date.UTC(year, month, day, hour, minute, second);
   let timestamp = targetWallTime;
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: EASTERN_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
-
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const parts = formatter.formatToParts(new Date(timestamp));
+    const parts = easternWallClock.formatToParts(new Date(timestamp));
     const value = (type: Intl.DateTimeFormatPartTypes) =>
       Number(parts.find((part) => part.type === type)?.value ?? 0);
     const observedWallTime = Date.UTC(
