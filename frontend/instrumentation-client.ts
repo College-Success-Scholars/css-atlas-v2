@@ -8,6 +8,6 @@
  */
 import { startPageSwitch } from "@/lib/page-switch-timer";
 
-export function onRouterTransitionStart(url: string): void {
-  startPageSwitch(url, performance.now());
+export function onRouterTransitionStart(url: string, navigationType: "push" | "replace" | "traverse"): void {
+  startPageSwitch(url, navigationType, performance.now());
 }

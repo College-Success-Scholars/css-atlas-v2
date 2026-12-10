@@ -22,6 +22,9 @@ const LOADING_SELECTOR = '[data-slot="skeleton"]';
 
 type Pending = { id: number; from: string; route: string; startedAt: number };
 
+/** A `from` no real URL equals, so the "left the starting page" test passes at once. */
+const ALREADY_LEFT = "";
+
 let pending: Pending | null = null;
 let nextId = 0;
 let watchingVisibility = false;
@@ -54,10 +57,12 @@ export function rateSwitch(ms: number): NonNullable<WebVitalSample["rating"]> {
   return ms <= 2500 ? "needs-improvement" : "poor";
 }
 
-export function startPageSwitch(url: string, startedAt: number): void {
+export function startPageSwitch(url: string, navigationType: string, startedAt: number): void {
   dropPendingWhenHidden();
   const target = new URL(url, location.href);
-  const from = hrefOf(location);
+  // On back/forward the browser has already moved `location` to the target,
+  // so there is no "old URL" to wait to leave: only the skeletons matter.
+  const from = navigationType === "traverse" ? ALREADY_LEFT : hrefOf(location);
   // Clicking the link for the page already open is not a switch; timing it would log a near-zero sample.
   if (hrefOf(target) === from) {
     pending = null;
