@@ -288,19 +288,23 @@ export async function fetchMenteeAttendanceEvidence(params: {
 }): Promise<AttendanceEvidence> {
   const { scholarUid, semesterId, semesterStart, semesterEnd, asOf } = params;
 
-  const assignments = await fetchAssignmentsForScholar(scholarUid, semesterId);
-
-  let frontDeskRows: SessionLogRow[] = [];
-  let studyRows: SessionLogRow[] = [];
-  let excuseRows: ScholarWeekExcuseRow[] = [];
-  if (semesterStart && semesterEnd) {
-    const logEnd = new Date(addEasternCalendarDays(semesterEnd, 1).getTime() - 1);
-    [frontDeskRows, studyRows, excuseRows] = await Promise.all([
-      fetchFrontDeskLogs({ scholarUids: [scholarUid], startDate: semesterStart, endDate: logEnd }),
-      fetchStudySessionLogs({ scholarUids: [scholarUid], startDate: semesterStart, endDate: logEnd }),
-      fetchScholarWeekExcuses(scholarUid),
-    ]);
-  }
+  const logEnd = semesterEnd ? new Date(addEasternCalendarDays(semesterEnd, 1).getTime() - 1) : null;
+  const noRows = Promise.resolve([]);
+  const [assignments, frontDeskRows, studyRows, excuseRows]: [
+    Awaited<ReturnType<typeof fetchAssignmentsForScholar>>,
+    SessionLogRow[],
+    SessionLogRow[],
+    ScholarWeekExcuseRow[],
+  ] = await Promise.all([
+    fetchAssignmentsForScholar(scholarUid, semesterId),
+    semesterStart && logEnd
+      ? fetchFrontDeskLogs({ scholarUids: [scholarUid], startDate: semesterStart, endDate: logEnd })
+      : noRows,
+    semesterStart && logEnd
+      ? fetchStudySessionLogs({ scholarUids: [scholarUid], startDate: semesterStart, endDate: logEnd })
+      : noRows,
+    semesterStart && logEnd ? fetchScholarWeekExcuses(scholarUid) : noRows,
+  ]);
 
   return buildAttendanceEvidence({
     scholarUid,

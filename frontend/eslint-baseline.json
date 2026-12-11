@@ -23,6 +23,22 @@
     "lib/client/api-client.ts",
     "lib/server/api-client.ts"
   ],
+  "atlas/no-per-call-intl": [
+    "app/dashboard/hours-benchmark/_components/hours-benchmark-export-button.tsx",
+    "app/dashboard/memo/_components/weekly-memo-export-button.tsx",
+    "app/dashboard/room/_lib/room-format.ts",
+    "app/dev/schedule-views/schedule-helpers.ts",
+    "app/dev/session-logs/session-heat-map.tsx",
+    "app/dev/traffic/traffic-heat-map.tsx",
+    "app/traffic/_components/traffic-format.ts",
+    "components/assignments/format.ts",
+    "components/dashboard/widgets/activity-log-client.tsx",
+    "components/mentee-monitoring/follow-up-drafts.ts",
+    "components/mentee-monitoring/utils.ts",
+    "components/opportunities/format.ts",
+    "components/personal/utils.ts",
+    "lib/format/form-view-helpers.ts"
+  ],
   "atlas/no-process-env": [
     "app/layout.tsx",
     "lib/client/api-client.ts",

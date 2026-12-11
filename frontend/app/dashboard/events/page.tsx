@@ -7,13 +7,14 @@
  * open assignments. The home page's "See all" link lands here.
  */
 import { ComingUpList } from "@/components/events/coming-up-list"
-import { loadComingUp } from "@/components/events/load-coming-up"
+import { loadComingUp, loadUpcomingCalendar } from "@/components/events/load-coming-up"
 import { canAccessWeeklyMemo } from "@/lib/auth"
 import { getCurrentProfile } from "@/lib/server/queries"
 
 const EVENTS_DAYS = 90
 
 export default async function EventsPage() {
+  void loadUpcomingCalendar(EVENTS_DAYS)
   const profile = await getCurrentProfile()
   const { items } = await loadComingUp({ days: EVENTS_DAYS, includeAssignments: canAccessWeeklyMemo(profile) })
 

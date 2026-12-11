@@ -147,6 +147,8 @@ export function buildGradeBreakdown(
   return breakdown;
 }
 
+const weekLabelDateFormat = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York" });
+
 const ZERO_ATTENDANCE: CampusWeekAttendanceTotals = {
   minutes: EMPTY_WEEKLY_MINUTES,
   loggedMin: 0,
@@ -472,7 +474,7 @@ export async function getMemoPageData(weekNum: number) {
   });
 
   const weekLabel = range != null
-    ? `Week ${range.weekNumber} (${range.startDate.toLocaleDateString("en-US", { timeZone: "America/New_York" })} - ${range.endDate.toLocaleDateString("en-US", { timeZone: "America/New_York" })})`
+    ? `Week ${range.weekNumber} (${weekLabelDateFormat.format(range.startDate)} - ${weekLabelDateFormat.format(range.endDate)})`
     : `Week ${weekNum}`;
 
   return {

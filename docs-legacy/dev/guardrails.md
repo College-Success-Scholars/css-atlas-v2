@@ -32,6 +32,7 @@ The frontend run also type-checks every file, tests included (`npm run typecheck
 | `atlas/no-raw-fetch` | frontend, except the two `api-client.ts` modules | Use the typed wrappers |
 | `atlas/no-dynamic-import` | backend | Import at the top of the file |
 | `atlas/no-enum` | both apps | String-literal union |
+| `atlas/no-per-call-intl` (`new Intl.*` inside a function, `toLocale*String` with options) | both apps | Hoist the formatter to a module-level constant and call `.format()`, or use the cached helpers in `@css-atlas/shared/eastern-time`. Building one costs ~45 µs, ~60x reusing it; this made the weekly memo take 18 s in production (PR #160) |
 | `no-explicit-any`, `ban-ts-comment` | both apps | Type it |
 | imports from `backend/src` | frontend | Share through `shared/` |
 

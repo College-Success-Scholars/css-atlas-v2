@@ -1,6 +1,8 @@
 import type { RecipientReason, RenderedNotification } from "../notification.types.js";
 
 const TZ = "America/New_York";
+const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+const dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
 export const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const firstName = (full: string) => esc(full.split(" ")[0] ?? full);
 export function pick<T>(items: readonly T[], seed: string): T {
@@ -9,7 +11,7 @@ export function pick<T>(items: readonly T[], seed: string): T {
   return items[hash % items.length]!;
 }
 function parts(iso: string) {
-  const values = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(iso));
+  const values = clockFormat.formatToParts(new Date(iso));
   const get = (type: string) => values.find((part) => part.type === type)?.value ?? "";
   const minute = get("minute");
   return { time: minute === "00" ? get("hour") : `${get("hour")}:${minute}`, ampm: get("dayPeriod").toUpperCase() };
@@ -20,7 +22,7 @@ export function timeRange(start: string, end: string): string {
   return first.ampm === last.ampm ? `${first.time}-${last.time} ${last.ampm}` : `${first.time} ${first.ampm}-${last.time} ${last.ampm}`;
 }
 export function dayLabel(iso: string): string {
-  const values = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" }).formatToParts(new Date(iso));
+  const values = dayFormat.formatToParts(new Date(iso));
   const get = (type: string) => values.find((part) => part.type === type)?.value ?? "";
   return `${get("weekday")}, ${get("month")} ${get("day")}`;
 }
