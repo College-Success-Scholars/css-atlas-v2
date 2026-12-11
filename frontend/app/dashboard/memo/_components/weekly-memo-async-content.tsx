@@ -1,4 +1,5 @@
 import { FullAttendanceDetailSection } from "./full-attendance-detail-section"
+import { MissingFormsSection } from "./missing-forms-section"
 import { RecognitionBoardSection } from "./recognition-board-section"
 import { ScholarFollowUpTable } from "./scholar-follow-up-table"
 import { TeamLeaderPerformanceTable } from "./team-leader-performance-table"
@@ -45,6 +46,10 @@ export async function WeeklyMemoAsyncContent({ weekParam }: WeeklyMemoAsyncConte
         nextWeek={data.navigation.nextWeek}
         currentCampusWeek={data.navigation.currentCampusWeek}
         yearNotStarted={false}
+      />
+      <MissingFormsSection
+        rows={data.teamLeaderRows}
+        inProgress={data.weekNumber === data.navigation.currentCampusWeek}
       />
       <WeeklyKpiCards cards={data.kpis} />
       <TeamLeaderPerformanceTable rows={data.teamLeaderRows} />
