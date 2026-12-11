@@ -76,6 +76,8 @@ function wahf(id: string, createdAt: Date, grades: Record<string, Record<string,
     assignment_grades: grades,
     missed_classes: null,
     missed_assignments: null,
+    missed_class_count: null,
+    hardest_class_confidence: null,
     submitted_by_email: null,
     course_change_details: null,
   };
