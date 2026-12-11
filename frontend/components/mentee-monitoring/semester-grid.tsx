@@ -182,7 +182,7 @@ export function SemesterGrid({
     <Card className="min-w-0 gap-0 py-0 shadow-none">
       <CardContent className="min-w-0 space-y-3 px-5 py-[18px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[17px] font-semibold">Semester overview <span className="font-normal text-muted-foreground">· select a week</span></h2>
+          <h2 className="text-lg font-semibold">Semester overview <span className="font-normal text-muted-foreground">· select a week</span></h2>
           <ul
             data-testid="semester-legend"
             className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-muted-foreground"

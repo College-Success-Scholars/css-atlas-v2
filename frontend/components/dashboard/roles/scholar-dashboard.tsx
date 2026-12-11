@@ -12,6 +12,7 @@ import { isCollectionYearStarted } from "@/lib/format/time"
 import type { CurrentUserResponse } from "@/lib/server/queries"
 import type { RecentFormSubmission } from "@css-atlas/shared/contracts/form-logs"
 import { ComingUpList } from "@/components/events/coming-up-list"
+import { PageContainer, PageHeader } from "@/components/layout/page-header"
 import type { ComingUpItem } from "@/components/events/coming-up"
 
 export function ScholarDashboard({
@@ -26,7 +27,6 @@ export function ScholarDashboard({
 }) {
   const profile = me?.profile as { first_name?: string; last_name?: string } | null | undefined
   const firstName = profile?.first_name ?? me?.user?.email?.split('@')[0] ?? '';
-  const lastName = profile?.last_name ?? '';
   const yearStarted = isCollectionYearStarted()
 
   // Mock data - replace with actual queries later
@@ -54,12 +54,8 @@ export function ScholarDashboard({
   };
 
   return (
-    <div className="space-y-12 p-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Welcome, {firstName} {lastName}</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader title={firstName ? `Welcome back, ${firstName}` : "Home"} />
 
       <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
 
@@ -68,7 +64,7 @@ export function ScholarDashboard({
       ) : (
         <>
           {/* Four tracking cards in a single row */}
-          <div className="grid gap-4 mt-4 md:grid-cols-4 ">
+          <div className="grid gap-4 md:grid-cols-4">
             {/* Study Session Hours Card */}
             <StudySessionChart
               completed={studySessionHours.completed}
@@ -132,11 +128,9 @@ export function ScholarDashboard({
           </div>
 
           {/* Activity Log */}
-          <div className="mt-4">
-            <ActivityLog entries={entries} />
-          </div>
+          <ActivityLog entries={entries} />
         </>
       )}
-    </div>
+    </PageContainer>
   )
 }

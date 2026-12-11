@@ -36,17 +36,15 @@ export default async function PersonalPage() {
   const currentCampusWeek = dateToCampusWeek(new Date());
 
   return (
-    <div className="space-y-6">
-      <PersonalClient
-        profile={profile as ProfileRow}
-        wahf={wahf}
-        mcf={mcf}
-        wpl={wpl}
-        mentees={mentees}
-        currentCampusWeek={currentCampusWeek}
-        assignments={assignments ? <AssignmentsSection list={assignments} /> : null}
-        showFormTracking={showFormTracking}
-      />
-    </div>
+    <PersonalClient
+      profile={profile as ProfileRow}
+      wahf={wahf}
+      mcf={mcf}
+      wpl={wpl}
+      mentees={mentees}
+      currentCampusWeek={currentCampusWeek}
+      assignments={assignments ? <AssignmentsSection list={assignments} /> : null}
+      showFormTracking={showFormTracking}
+    />
   );
 }

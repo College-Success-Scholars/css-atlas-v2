@@ -12,6 +12,7 @@
 import Link from "next/link"
 import { ClipboardCheck, Handshake } from "lucide-react"
 import { ComingUpList } from "@/components/events/coming-up-list"
+import { PageContainer, PageHeader } from "@/components/layout/page-header"
 import type { ComingUpItem } from "@/components/events/coming-up"
 
 type TeamLeaderDashboardProps = {
@@ -44,10 +45,8 @@ export function TeamLeaderDashboard({
   const trimmedFirstName = firstName?.trim()
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {trimmedFirstName ? `Welcome back, ${trimmedFirstName}` : "Home"}
-      </h1>
+    <PageContainer>
+      <PageHeader title={trimmedFirstName ? `Welcome back, ${trimmedFirstName}` : "Home"} />
 
       <nav aria-label="Quick actions" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {actions.map((action) => (
@@ -66,6 +65,6 @@ export function TeamLeaderDashboard({
       </nav>
 
       <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
-    </div>
+    </PageContainer>
   )
 }
