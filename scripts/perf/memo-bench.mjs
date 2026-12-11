@@ -10,6 +10,7 @@
  * backend's usage upsert fails closed instead of writing.
  *
  * Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PERF_EMAIL, PERF_PASSWORD,
+ *      PERF_PATH (endpoint to time, default /api/memo; any authed GET works),
  *      PERF_PROFILE (optional test-profile id to act as, for developer accounts),
  *      PERF_WEEKS (comma list of week_num; "current" = no week_num; default "current"),
  *      PERF_N (timed runs per week, default 7),
@@ -44,6 +45,7 @@ const N = Number(env("PERF_N", "7"));
 const WEEKS = env("PERF_WEEKS", "current").split(",").map((w) => w.trim());
 const PROFILE = process.env.PERF_PROFILE;
 const CONCURRENCY = Number(env("PERF_CONCURRENCY", "1"));
+const PATH = env("PERF_PATH", "/api/memo");
 const CLOCK_TICKS_PER_MS = 100 / 1000;
 
 function cpuMsOf(pid) {
@@ -112,14 +114,16 @@ async function startBackend(port) {
 }
 
 async function fetchMemo(port, token, week) {
-  const query = week === "current" ? "" : `?week_num=${week}`;
+  const query = week === "current" ? "" : `${PATH.includes("?") ? "&" : "?"}week_num=${week}`;
   const headers = { Authorization: `Bearer ${token}` };
   if (PROFILE) headers["x-dev-active-profile"] = PROFILE;
   const start = performance.now();
-  const res = await fetch(`http://127.0.0.1:${port}/api/memo${query}`, { headers });
+  const res = await fetch(`http://127.0.0.1:${port}${PATH}${query}`, { headers });
   const body = await res.text();
   const ms = performance.now() - start;
-  const bodyHash = createHash("sha256").update(body).digest("hex").slice(0, 12);
+  // Request-time stamps differ on every call; leave them out so the hash tracks the data.
+  const stable = body.replace(/"(loadedAt|asOf)":"[^"]*"/g, "");
+  const bodyHash = createHash("sha256").update(stable).digest("hex").slice(0, 12);
   return { ok: res.ok, status: res.status, ms, bytes: body.length, bodyHash };
 }
 
