@@ -3,10 +3,14 @@
  * real code that caused each problem. Run with `npm run test:scripts`.
  */
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
-import { Linter } from "eslint";
-import tseslint from "typescript-eslint";
 import atlas from "./index.mjs";
+
+// The plugin's dependencies belong to the apps that lint with it.
+const backend = createRequire(new URL("../../backend/package.json", import.meta.url));
+const { Linter } = backend("eslint");
+const tseslint = backend("typescript-eslint");
 
 function lint(code, rule) {
   const linter = new Linter({ configType: "flat" });
