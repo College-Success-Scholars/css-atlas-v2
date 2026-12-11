@@ -72,27 +72,44 @@ function part(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTyp
   return parts.find((entry) => entry.type === type)?.value ?? "";
 }
 
+// Intl formatters are costly to build, so each shape is built once.
+const printedAtLabelFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+const printedAtSlugFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const rangeStartFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "America/New_York",
+});
+const rangeEndFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "America/New_York",
+});
+
 /** Eastern printed-at stamp shared by the PDF filename and the printout. */
 export function weeklyMemoPrintedAt(now = new Date()) {
-  const labelParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).formatToParts(now);
+  const labelParts = printedAtLabelFormat.formatToParts(now);
   const label = `${part(labelParts, "month")} ${part(labelParts, "day")}, ${part(labelParts, "year")}, ${part(labelParts, "hour")}:${part(labelParts, "minute")} ${part(labelParts, "dayPeriod")} ET`;
-  const slugParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
+  const slugParts = printedAtSlugFormat.formatToParts(now);
   const slug = `${part(slugParts, "year")}-${part(slugParts, "month")}-${part(slugParts, "day")}-${part(slugParts, "hour")}${part(slugParts, "minute")}`;
   return { label, slug };
 }
@@ -244,7 +261,7 @@ export function createWeeklyMemoReport(data: MemoPageData): WeeklyMemoReport {
   const printedAt = weeklyMemoPrintedAt();
   const dateRange = range == null
     ? data.weekLabel
-    : `${range.startDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" })} - ${range.endDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}`;
+    : `${rangeStartFormat.format(range.startDate)} - ${rangeEndFormat.format(range.endDate)}`;
 
   return {
     weekNumber: data.selectedWeekNumber,

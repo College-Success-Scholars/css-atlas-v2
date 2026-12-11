@@ -57,5 +57,11 @@ export default [
     files: ["src/controllers/**"],
     rules: { "atlas/no-try-catch": "error", "atlas/no-express-import": "error" },
   },
+  {
+    // Intl formatters are built once at module level, never per call.
+    files: ["src/**/*.ts"],
+    ignores: TESTS,
+    rules: { "atlas/no-per-call-intl": "error" },
+  },
   ...baselineOverrides(baseline),
 ];

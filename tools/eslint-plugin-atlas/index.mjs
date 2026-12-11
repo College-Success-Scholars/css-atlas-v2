@@ -89,6 +89,14 @@ const rules = {
     "Do not query Supabase tables from the frontend. Add or use an Express endpoint and call it through lib/server/data.ts.",
     ["CallExpression[callee.property.name='from'][arguments.0.type='Literal'][callee.object.name!='Array'][callee.object.name!='Buffer']"],
   ),
+  "no-per-call-intl": ban(
+    "Ban building an Intl formatter on every call.",
+    "Do not build an Intl formatter per call: it costs ~45 µs each time, ~60x the cost of reusing one (this took the weekly memo from 0.3 s to 3.5 s). Hoist `new Intl.DateTimeFormat(...)`/`new Intl.NumberFormat(...)` to a module-level constant and call `.format()`, or use the cached helpers in @css-atlas/shared/eastern-time. `toLocaleString`/`toLocaleDateString`/`toLocaleTimeString` with an options argument build a new formatter too.",
+    [
+      ":function NewExpression[callee.object.name='Intl']",
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length>=2]",
+    ],
+  ),
 };
 
 export default { meta: { name: "eslint-plugin-atlas" }, rules };

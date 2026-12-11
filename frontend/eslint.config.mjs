@@ -66,6 +66,12 @@ const eslintConfig = [
     files: ["lib/client/api-client.ts", "lib/server/api-client.ts"],
     rules: { "atlas/no-raw-fetch": "off" },
   },
+  {
+    // Intl formatters are built once at module level, never per call.
+    files: SOURCE,
+    ignores: TESTS,
+    rules: { "atlas/no-per-call-intl": "error" },
+  },
   ...baselineOverrides(baseline),
 ];
 

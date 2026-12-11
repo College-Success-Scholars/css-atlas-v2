@@ -20,7 +20,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "guardrails": "npm run guardrails --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "test:scripts": "node --test scripts/*.test.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs tools/eslint-plugin-atlas/*.test.mjs",
     "hygiene": "syncpack lint && knip --exclude exports,types",
     "docs:rewrite-links": "node scripts/docs-rewrite-links.mjs",
     "docs:copy-api": "node scripts/docs-copy-api-md.mjs",

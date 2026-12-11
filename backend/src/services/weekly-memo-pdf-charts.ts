@@ -238,14 +238,16 @@ function heatSlotsPerDay(slotMinutes: number): number {
   return Math.floor((HEAT_HOURS * 60) / slotMinutes);
 }
 
+const heatSlotFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  hour: "numeric",
+  minute: "numeric",
+  hour12: false,
+});
+
 function parseHeatSlot(iso: string, slotMinutes: number): { dayOfWeek: number; slotIndex: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    hour: "numeric",
-    minute: "numeric",
-    hour12: false,
-  }).formatToParts(new Date(iso));
+  const parts = heatSlotFormat.formatToParts(new Date(iso));
   const weekday = parts.find((part) => part.type === "weekday")?.value ?? "Sun";
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");

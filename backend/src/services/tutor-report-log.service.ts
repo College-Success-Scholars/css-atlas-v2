@@ -107,6 +107,8 @@ export function filterTutorReportsForCampusWeek(
   return rows.filter((row) => campusWeekForTutoringRow(row) === weekNum);
 }
 
+const easternWeekdayFormat = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: EASTERN_TIMEZONE });
+
 /** Short weekday for the session calendar day (not form submission time). */
 export function tutoringSessionDayOfWeek(
   row: Pick<TutorReportLogRow, "date" | "start_time">
@@ -114,10 +116,7 @@ export function tutoringSessionDayOfWeek(
   const day = row.date?.slice(0, 10);
   if (day && YMD.test(day)) {
     try {
-      return parseEasternDate(day).toLocaleDateString("en-US", {
-        weekday: "short",
-        timeZone: EASTERN_TIMEZONE,
-      });
+      return easternWeekdayFormat.format(parseEasternDate(day));
     } catch {
       // fall through to start_time
     }
@@ -125,10 +124,7 @@ export function tutoringSessionDayOfWeek(
   if (!row.start_time) return "—";
   const start = new Date(row.start_time);
   if (Number.isNaN(start.getTime())) return "—";
-  return start.toLocaleDateString("en-US", {
-    weekday: "short",
-    timeZone: EASTERN_TIMEZONE,
-  });
+  return easternWeekdayFormat.format(start);
 }
 
 async function fetchTutorReportsForCampusWeek(

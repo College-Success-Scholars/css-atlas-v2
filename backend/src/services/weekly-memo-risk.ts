@@ -26,16 +26,18 @@ const gradeGlanceLabel = (entry: GradeEntry) => {
 const gradePct = (entry: GradeEntry) =>
   Number.isFinite(entry.percent) ? Math.round(entry.percent) : entry.percent
 
+const wahfSubmittedAtFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: EASTERN_TIMEZONE,
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+})
+
 const formatWahfSubmittedAt = (iso: string) => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: EASTERN_TIMEZONE,
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date)
+  return wahfSubmittedAtFormat.format(date)
 }
 
 const wahfSubmittedAtLabel = (submittedAt: string | null) => {
