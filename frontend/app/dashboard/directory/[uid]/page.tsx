@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { MenteeMonitoringClient } from "@/components/mentee-monitoring/mentee-monitoring-client";
 import styles from "@/components/mentee-monitoring/mentee-review.module.css";
+import { PageContainer } from "@/components/layout/page-header";
 import { canAccessWeeklyMemo } from "@/lib/auth";
 import { parseWeekParam } from "@/lib/format/campus-week";
 import { dateToCampusWeek } from "@/lib/format/time";
@@ -70,15 +71,13 @@ export default async function DirectoryScholarPage({ params, searchParams }: Pag
   }
 
   return (
-    <div className={`${styles.surface} min-h-full px-4 pt-7 pb-16 sm:px-6`}>
-      <div className="mx-auto w-full max-w-[1160px]">
-        <MenteeMonitoringClient
-          mentees={[review.mentee]}
-          review={review}
-          selectedWeek={selectedWeek}
-          detailPath={scholarHref(uid, null, cohort)}
-        />
-      </div>
-    </div>
+    <PageContainer className={styles.surface}>
+      <MenteeMonitoringClient
+        mentees={[review.mentee]}
+        review={review}
+        selectedWeek={selectedWeek}
+        detailPath={scholarHref(uid, null, cohort)}
+      />
+    </PageContainer>
   );
 }

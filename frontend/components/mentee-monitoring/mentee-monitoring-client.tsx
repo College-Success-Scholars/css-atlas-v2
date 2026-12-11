@@ -6,6 +6,7 @@ import { Users } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { PageHeader } from "@/components/layout/page-header"
 import {
   Select,
   SelectContent,
@@ -142,42 +143,40 @@ export function MenteeMonitoringClient({
   const draftFor = (id: FollowUpReason) => drafts.find((draft) => draft.id === id) ?? null
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="min-w-0 max-w-full break-words text-[28px] font-semibold leading-tight tracking-tight">
-            {review.mentee.fullName}
-          </h1>
-          <p className="text-sm text-muted-foreground">UID {review.mentee.uid}</p>
-        </div>
-        {detailPath == null && mentees.length > 1 && (
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <label htmlFor="mentee-switcher" className="text-sm text-muted-foreground">
-              Switch mentee
-            </label>
-            <Select
-              value={review.mentee.uid}
-              onValueChange={(uid) => navigate(selectedWeek ?? currentWeek ?? null, uid)}
-              disabled={isPending}
-            >
-              <SelectTrigger
-                id="mentee-switcher"
-                className="min-h-11 w-56 max-w-full cursor-pointer bg-card shadow-none"
-                aria-label="Switch mentee"
+    <div className="min-w-0 space-y-6">
+      <PageHeader
+        title={review.mentee.fullName}
+        description={`UID ${review.mentee.uid}`}
+        actions={
+          detailPath == null && mentees.length > 1 ? (
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              <label htmlFor="mentee-switcher" className="text-sm text-muted-foreground">
+                Switch mentee
+              </label>
+              <Select
+                value={review.mentee.uid}
+                onValueChange={(uid) => navigate(selectedWeek ?? currentWeek ?? null, uid)}
+                disabled={isPending}
               >
-                <SelectValue placeholder="Switch mentee" />
-              </SelectTrigger>
-              <SelectContent>
-                {mentees.map((mentee) => (
-                  <SelectItem key={mentee.uid} value={mentee.uid}>
-                    {mentee.fullName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </header>
+                <SelectTrigger
+                  id="mentee-switcher"
+                  className="min-h-11 w-56 max-w-full cursor-pointer bg-card shadow-none"
+                  aria-label="Switch mentee"
+                >
+                  <SelectValue placeholder="Switch mentee" />
+                </SelectTrigger>
+                <SelectContent>
+                  {mentees.map((mentee) => (
+                    <SelectItem key={mentee.uid} value={mentee.uid}>
+                      {mentee.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null
+        }
+      />
 
       {detailPath == null &&
         (calendar.noActiveWeek ? (
@@ -218,7 +217,7 @@ export function MenteeMonitoringClient({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
+            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               {titleWeek != null && titleDescriptor
                 ? formatWeekTitle(titleWeek, titleDescriptor.startDate, titleDescriptor.endDate)
                 : titleWeek != null
