@@ -89,6 +89,12 @@ jobs:
       - name: Test Repo Scripts
         run: npm run test:scripts
 
+      - name: Check Against Base Branch (grandfather lists, migration order)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+          node tools/check-against-base.mjs "origin/$GITHUB_BASE_REF"
+
   docker-build:
     name: Build Docker Images
     needs: [backend-test, frontend-test]

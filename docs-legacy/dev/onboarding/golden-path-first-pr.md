@@ -1,6 +1,6 @@
 # Golden path — first PR
 
-**Docs:** `docs/dev/onboarding/golden-path-first-pr.md`
+**Docs:** `docs-legacy/dev/onboarding/golden-path-first-pr.md`
 
 ## Navigation
 
@@ -43,7 +43,7 @@ Checklist before you start coding:
 | Base branch | `git fetch origin && git checkout develop && git pull` — create your branch from **current `develop`**, not `main` |
 | Branch name | Something like `feature/short-description` or `fix/short-description` |
 | PR target | Base branch **`develop`**. Do not open a PR into `main` |
-| Description | Copy [`docs/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md); link `Fixes #<n>` when there is an issue |
+| Description | Copy [`docs-legacy/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md); link `Fixes #<n>` when there is an issue |
 | Review | GitHub requests `@College-Success-Scholars/senior-developers` via [CODEOWNERS](branching-and-reviews.md#codeowners). You need **one** Senior Developer approval |
 | Checks | Required CI status checks must pass |
 | Merge | After approval + green CI, merge the PR. That is when your edits hit `develop` |
@@ -116,7 +116,7 @@ Skip packages you did not change; never skip the package you did. Docker only if
 
 ### 4. Open the PR into `develop` with the canonical template
 
-Confirm the PR **base** is `develop` (not `main`). Copy **[`docs/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)** into the PR body (GitHub does not auto-apply it yet).
+Confirm the PR **base** is `develop` (not `main`). Copy **[`docs-legacy/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)** into the PR body (GitHub does not auto-apply it yet).
 
 Fill at least:
 

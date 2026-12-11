@@ -8,7 +8,7 @@ Versioned SQL for the cloud project lives here.
 | `migrations/` | Public schema baseline + future DDL / RLS / RPC changes |
 | `.temp/` | Linked project metadata (gitignored) |
 
-**No Edge Functions.** This stack does not use `supabase/functions/` or invoke Supabase Edge Functions. Domain access is Express services → Postgres (tables / RPCs). See [`docs/dev/supabase/README.md`](../docs/dev/supabase/README.md#access-pattern).
+**No Edge Functions.** This stack does not use `supabase/functions/` or invoke Supabase Edge Functions. Domain access is Express services → Postgres (tables / RPCs). See [`docs-legacy/dev/supabase/README.md`](../docs/dev/supabase/README.md#access-pattern).
 
 ## Status
 
@@ -29,4 +29,4 @@ supabase migration list --linked    # confirm local/remote match
 npm run db:types -w @css-atlas/backend
 ```
 
-See also: [`docs/dev/supabase/README.md`](../docs/dev/supabase/README.md) (access pattern, Google Form intake tables, schema↔app types, test-profile runbooks).
+See also: [`docs-legacy/dev/supabase/README.md`](../docs/dev/supabase/README.md) (access pattern, Google Form intake tables, schema↔app types, test-profile runbooks).

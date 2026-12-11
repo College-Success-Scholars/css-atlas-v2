@@ -40,7 +40,7 @@ Fixes #<!-- issue -->
 - <!-- shared/, CI, scripts, Supabase SQL, env -->
 
 **Docs / agent logs**
-- <!-- handbook paths + `docs/agents/logs/…` for deep context -->
+- <!-- handbook paths -->
 
 <!-- Repeat `###` sections per theme. Prefer themes over a flat file dump. Drop empty Backend/Frontend/Shared bullets. -->
 

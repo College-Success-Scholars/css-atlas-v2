@@ -1,5 +1,5 @@
 name: Architecture alert
-description: Structural or runtime finding that needs scheduled work (former docs/agents/alerts backlog).
+description: Structural or runtime finding that needs scheduled work (former docs-legacy/agents/alerts backlog).
 title: "Alert: "
 labels: ["architecture-alert", "chore"]
 body:

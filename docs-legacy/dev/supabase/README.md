@@ -133,7 +133,7 @@ Baseline `admin_delete_tutor_logs` allows DELETE on `tutor_report_logs` only for
 
 ### Mentee → team-leader names (weekly memo)
 
-Own-row RLS on `mentor_mentee` and `profiles` cannot join a campus-wide mentee → mentor map. Apply [`supabase/migrations/20260904224500_team_leader_read_mentor_mentee.sql`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/supabase/migrations/20260904224500_team_leader_read_mentor_mentee.sql) (`supabase db push` staging, then prod):
+Own-row RLS on `mentor_mentee` and `profiles` cannot join a campus-wide mentee → mentor map. Apply the team-leader `mentor_mentee` read policy migration (`supabase db push` staging, then prod):
 
 - `team_leader_read_mentor_mentee` — SELECT all assignments when `is_team_leader_or_above()`
 - `team_leader_read_profiles` — SELECT mentor `student_id` / name for that join
@@ -143,7 +143,7 @@ Own-row RLS on `mentor_mentee` and `profiles` cannot join a campus-wide mentee �
 
 ## Dev test profiles (Dashboard runbooks)
 
-These scripts under `docs/dev/supabase/` are **historical / ops runbooks**. Objects they create are already in the Phase 1 baseline when applied on the live project. Prefer a new migration for further changes; use these only if re-seeding or reconstructing a project by hand.
+These scripts under `docs-legacy/dev/supabase/` are **historical / ops runbooks**. Objects they create are already in the Phase 1 baseline when applied on the live project. Prefer a new migration for further changes; use these only if re-seeding or reconstructing a project by hand.
 
 ### Run order
 
@@ -190,4 +190,4 @@ DROP FUNCTION IF EXISTS public.is_developer();
 
 - Clients send only `dev_test_profiles.id` (UUID), never raw `roster_uid`.
 - Test profiles are invisible to non-developers (RLS).
-- Acting as a test profile is read-only for mutations (denylist in `rejectWritesWhenActing`; read-via-POST endpoints are allowed). See [`docs/dev/backend/src/middleware/README.md`](../backend/src/middleware/README.md).
+- Acting as a test profile is read-only for mutations (denylist in `rejectWritesWhenActing`; read-via-POST endpoints are allowed). See `backend/src/middleware/reject-writes-when-acting.ts`.

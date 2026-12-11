@@ -1,6 +1,6 @@
 # Day 0 setup
 
-**Docs:** `docs/dev/onboarding/day-0-setup.md`
+**Docs:** `docs-legacy/dev/onboarding/day-0-setup.md`
 
 ## Navigation
 

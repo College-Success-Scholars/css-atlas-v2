@@ -7,7 +7,7 @@
  *    context/ holds CurrentCaller; every layer may import it.)
  *
  * Existing violations are grandfathered in .dependency-cruiser-known-violations.json
- * (may only shrink). See docs/dev/guardrails.md.
+ * (may only shrink).
  */
 const rule = (name, comment, from, to) => ({ name, severity: "error", comment, from, to });
 

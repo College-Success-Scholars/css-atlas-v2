@@ -101,7 +101,7 @@ Run the local smoke check after the services start:
 BASE_URL=http://localhost:3001 SMOKE_ORIGIN=http://localhost:3000 bash scripts/smoke-test.sh
 ```
 
-For the complete developer handbook, local setup, role guidance, and first-PR path, start at [`docs/dev/`](docs/dev/README.md).
+For the complete developer handbook, local setup, role guidance, and first-PR path, start at [onboarding](docs-legacy/dev/onboarding/README.md).
 
 ### Deployment Details
 
@@ -109,7 +109,7 @@ Frontend and backend run as separate Railway services, defined in `.railway/rail
 
 Supabase provides Postgres, Auth, and RLS. App deployment is separate from schema deployment: ship Supabase migrations before an app release depends on new database objects. Never commit real environment files or browser-expose the Supabase service-role key.
 
-See the [deployment runbook](docs/dev/deployment/README.md) for environment wiring, Docker Compose parity, CI/CD, and validation steps.
+See the [deployment runbook](docs-legacy/dev/deployment/README.md) for environment wiring, Docker Compose parity, CI/CD, and validation steps.
 
 ### Repository Layout
 
@@ -129,7 +129,7 @@ Dockerfile.*   Production images for frontend, API, and notification jobs
 
 **Are Supabase Edge Functions used?** No. The backend communicates with Supabase Postgres tables and RPCs directly.
 
-**Where should I start as a new contributor?** Follow [Day 0 setup](docs/dev/onboarding/day-0-setup.md), then the [golden path for a first PR](docs/dev/onboarding/golden-path-first-pr.md).
+**Where should I start as a new contributor?** Follow [Day 0 setup](docs-legacy/dev/onboarding/day-0-setup.md), then the [golden path for a first PR](docs-legacy/dev/onboarding/golden-path-first-pr.md).
 
 **How do I preview the documentation locally?**
 
@@ -148,4 +148,4 @@ GitHub Pages must use **GitHub Actions** as its source. The [Docs](.github/workf
 | [`backend/`](backend/) | Express + TypeScript REST API |
 | [`frontend/`](frontend/) | Next.js web application |
 | [`shared/`](shared/) | Shared TypeScript utilities |
-| [`docs/`](docs/dev/README.md) | Developer handbook and agent documentation |
+| [`docs-legacy/`](docs-legacy/dev/onboarding/README.md) | Developer handbook (onboarding, deployment, Supabase), ADRs, glossary |

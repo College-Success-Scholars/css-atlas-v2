@@ -1,12 +1,12 @@
 # Ask / don’t touch
 
-**Docs:** `docs/dev/onboarding/ask-and-dont-touch.md`
+**Docs:** `docs-legacy/dev/onboarding/ask-and-dont-touch.md`
 
 ## Navigation
 
 [← Onboarding](README.md) › Ask / don’t touch
 
-**PR shape:** always use [`docs/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)
+**PR shape:** always use [`docs-legacy/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)
 
 ---
 
@@ -48,10 +48,10 @@ Safe default for a first week: UI copy, display wiring of existing API fields, t
 - One-off personal experiment routes without a ticket
 - Drive-by refactors mixed into a feature PR
 
-Structural findings (schema drift, duplicated auth, dead domain modules): open an **Architecture alert** issue (UI template or `./scripts/alert.sh`) — do not add files under `docs/agents/alerts/`. See [issue tracker](../../agents/issue-tracker.md).
+Structural findings (schema drift, duplicated auth, dead domain modules): open an **Architecture alert** issue (UI template or `./scripts/alert.sh`).
 
 ---
 
 ## PR reminder
 
-Target **`develop`**, not `main`. Copy the canonical template — [`docs/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md) — and fill **Test plan** with the scripts you actually ran. Branch policy: [Branching & reviews](branching-and-reviews.md).
+Target **`develop`**, not `main`. Copy the canonical template — [`docs-legacy/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md) — and fill **Test plan** with the scripts you actually ran. Branch policy: [Branching & reviews](branching-and-reviews.md).

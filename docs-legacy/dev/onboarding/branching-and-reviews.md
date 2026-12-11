@@ -1,6 +1,6 @@
 # Branching & reviews
 
-**Docs:** `docs/dev/onboarding/branching-and-reviews.md`
+**Docs:** `docs-legacy/dev/onboarding/branching-and-reviews.md`
 
 ## Navigation
 

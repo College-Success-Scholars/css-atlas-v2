@@ -5,7 +5,6 @@ import atlas, { baselineOverrides } from "../tools/eslint-plugin-atlas/index.mjs
 
 // Guardrails: categorical bans. Files that predate a rule are grandfathered in
 // eslint-baseline.json, which may only shrink (`npm run lint:baseline`).
-// See docs/dev/guardrails.md.
 const baseline = JSON.parse(readFileSync(new URL("./eslint-baseline.json", import.meta.url), "utf8"));
 const SOURCE = ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}"];
 const TESTS = ["**/*.test.{ts,tsx}", "**/*.test-helpers.ts", "**/mock-data.ts"];
@@ -32,8 +31,9 @@ const eslintConfig = [
   {
     files: SOURCE,
     plugins: { atlas },
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    linterOptions: { noInlineConfig: true },
     rules: {
+      "atlas/no-disable-comment": "error",
       "atlas/no-enum": "error",
       "atlas/no-schema-library": "error",
       "no-restricted-imports": ["error", {
