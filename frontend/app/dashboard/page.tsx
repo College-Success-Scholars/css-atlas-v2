@@ -19,7 +19,7 @@ import { TeamLeaderDashboard } from "@/components/dashboard/roles/team-leader-da
 import { ScholarDashboard } from "@/components/dashboard/roles/scholar-dashboard";
 import { DefaultDashboard } from "@/components/dashboard/roles/default-dashboard";
 import { redirect } from "next/navigation";
-import { loadComingUp } from "@/components/events/load-coming-up";
+import { loadComingUp, loadUpcomingCalendar } from "@/components/events/load-coming-up";
 import { getRecentFormSubmissions } from "@/lib/server/data";
 import { getCurrentUser } from "@/lib/server/queries";
 import { canAccessMenteeMonitoring, resolveUserRole } from "@/lib/auth";
@@ -29,6 +29,8 @@ const HOME_DAYS = 14;
 const HOME_ITEMS = 4;
 
 export default async function Page() {
+  // Every role but tutors shows the calendar; start it now instead of after the auth check.
+  void loadUpcomingCalendar(HOME_DAYS);
   const me = await getCurrentUser();
   const profile = me?.profile as {
     app_role?: string | null;

@@ -44,20 +44,12 @@ export default async function DashboardLayout({
 
   const profile = meResult.profile as ProfilesRow;
   const isDeveloper = isDeveloperProfile(meResult.realProfile ?? null);
-  let testProfiles: readonly DevTestProfile[] = [];
-  if (isDeveloper) {
-    try {
-      testProfiles = await callEndpoint(listTestProfiles);
-    } catch {
-      testProfiles = [];
-    }
-  }
-
   // The Personal link shows how many assignments are still open, so they are
-  // seen without opening the page. A failure here must not break navigation.
-  const assignments: AssignmentList | null = canAccessWeeklyMemo(profile)
-    ? await callEndpoint(listAssignments).catch(() => null)
-    : null;
+  // seen without opening the page. A failure in either read must not break navigation.
+  const [testProfiles, assignments]: [readonly DevTestProfile[], AssignmentList | null] = await Promise.all([
+    isDeveloper ? callEndpoint(listTestProfiles).catch(() => []) : [],
+    canAccessWeeklyMemo(profile) ? callEndpoint(listAssignments).catch(() => null) : null,
+  ]);
   const openAssignmentCount =
     assignments?.assignments.filter((a) => a.assigned_to_me && !a.completed).length ?? 0;
 

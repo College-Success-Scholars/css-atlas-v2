@@ -7,6 +7,7 @@ import { canAccessWeeklyMemo } from "@/lib/auth";
 import { parseWeekParam } from "@/lib/format/campus-week";
 import { dateToCampusWeek } from "@/lib/format/time";
 import { fetchDirectoryMenteeReview } from "@/lib/server/data";
+import { settle } from "@/lib/server/settle";
 import { getCurrentProfile } from "@/lib/server/queries";
 import type { MenteeReview } from "@/lib/types/mentee-review";
 
@@ -31,12 +32,6 @@ function scholarHref(uid: string, week: number | null, cohort: number | null = n
 }
 
 export default async function DirectoryScholarPage({ params, searchParams }: PageProps) {
-  const profile = await getCurrentProfile();
-  // Weekly review data is team-leader+ only. Scholars keep the directory modal.
-  if (!canAccessWeeklyMemo(profile)) {
-    redirect("/dashboard/directory");
-  }
-
   const { uid: rawUid } = await params;
   const uid = rawUid?.trim();
   if (!uid) notFound();
@@ -53,15 +48,25 @@ export default async function DirectoryScholarPage({ params, searchParams }: Pag
       : requestedWeek == null
         ? currentCampusWeek
         : Math.min(requestedWeek, currentCampusWeek);
+  const weekRedirect = selectedWeek != null && selectedWeek !== requestedWeek;
 
-  if (selectedWeek != null && selectedWeek !== requestedWeek) {
+  // Start the review before the access check; the backend authorizes it too.
+  const reviewRead = weekRedirect ? null : settle(fetchDirectoryMenteeReview(uid, selectedWeek));
+
+  const profile = await getCurrentProfile();
+  // Weekly review data is team-leader+ only. Scholars keep the directory modal.
+  if (!canAccessWeeklyMemo(profile)) {
+    redirect("/dashboard/directory");
+  }
+
+  if (weekRedirect || !reviewRead) {
     redirect(scholarHref(uid, selectedWeek, cohort));
   }
 
   let review: MenteeReview;
   try {
     // Tiers are temporarily disabled; keep the standard completion bands.
-    review = await fetchDirectoryMenteeReview(uid, selectedWeek);
+    review = (await reviewRead)();
   } catch (error) {
     // Not a mentee (or not visible under RLS): the directory keeps its modal.
     if (error instanceof Error && error.message === "Mentee not found") {
