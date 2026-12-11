@@ -18,9 +18,9 @@ export const ROOT_INSTRUCTIONS_BUDGET = 2048;
 
 const ROOTS = ["backend", "frontend", "shared", "scripts", "tools", "supabase", "docs", "docs-legacy", ".agents", ".claude", ".cursor", ".github", ".railway"];
 const PATH = new RegExp(String.raw`(?<![\w./:@~-])(?:${ROOTS.map((r) => r.replace(".", "\\.")).join("|")})/[\w./()[\]-]*[\w)\]/]`, "g");
-/** Text written for agents and readers: docs, skills, CI and issue templates, lint config. ADRs record the past, so they may name what is gone. */
+/** Text written for agents and readers: docs, skills, CI and issue templates, lint config. ADRs record the past and test fixtures quote it, so both may name what is gone. */
 const SCANNED = /\.mdx?$|^\.(agents|claude|github)\/|eslint\.config\.mjs$|\.dependency-cruiser\.cjs$|^tools\//;
-const NOT_SCANNED = /^docs-legacy\/adr\//;
+const NOT_SCANNED = /^docs-legacy\/adr\/|\.test\.mjs$/;
 /** Named on purpose as things the stack does not have. */
 const ABSENT_BY_DESIGN = new Set(["supabase/functions/"]);
 
