@@ -8,6 +8,7 @@ import { dateToCampusWeek } from "@/lib/format/time";
 import { parseWeekParam } from "@/lib/format/campus-week";
 import type { MenteeReview } from "@/lib/types/mentee-review";
 import styles from "@/components/mentee-monitoring/mentee-review.module.css";
+import { PageContainer } from "@/components/layout/page-header";
 
 type PageProps = {
   searchParams: Promise<{ week?: string; uid?: string }>;
@@ -57,14 +58,12 @@ export default async function MenteePage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className={`${styles.surface} min-h-full px-4 pt-7 pb-16 sm:px-6`}>
-      <div className="mx-auto w-full max-w-[1160px]">
-        <MenteeMonitoringClient
-          mentees={mentees}
-          review={review}
-          selectedWeek={selectedWeek}
-        />
-      </div>
-    </div>
+    <PageContainer className={styles.surface}>
+      <MenteeMonitoringClient
+        mentees={mentees}
+        review={review}
+        selectedWeek={selectedWeek}
+      />
+    </PageContainer>
   );
 }

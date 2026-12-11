@@ -19,7 +19,6 @@ import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
 import {
   computeWeekOptions,
   getFormStatusForWeek,
-  getGreeting,
   formatSubmittedDateTime,
   mcfProgressLabel,
   canBrowseMcf,
@@ -37,6 +36,7 @@ import {
   formFooterStatus,
 } from "./form-detail-views"
 import { YearNotStartedState } from "@/components/dashboard/widgets/year-not-started-state"
+import { PageContainer, PageHeader } from "@/components/layout/page-header"
 
 const INITIAL_HISTORY_WEEKS = 2
 const HISTORY_WEEKS_INCREMENT = 2
@@ -84,7 +84,6 @@ export function PersonalClient({
   }
   const [historyWeeksVisible, setHistoryWeeksVisible] = useState(INITIAL_HISTORY_WEEKS)
 
-  const greeting = useMemo(() => getGreeting(), [])
   const today = useMemo(() => format(new Date(), "EEEE, MMMM d"), [])
 
   const weekOptions = useMemo(
@@ -113,19 +112,17 @@ export function PersonalClient({
 
   const hasMoreHistoryWeeks = pastWeeks.length > historyWeeksVisible
 
-  const firstName = profile.first_name ?? "there"
-
   return (
-    <div className="space-y-8 max-w-3xl mx-auto">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {today}
-          {currentCampusWeek != null ? <> &middot; Week {currentCampusWeek}</> : null}
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {greeting}, {firstName}
-        </h1>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Personal"
+        description={
+          <>
+            {today}
+            {currentCampusWeek != null ? <> &middot; Week {currentCampusWeek}</> : null}
+          </>
+        }
+      />
 
       {assignments}
 
@@ -134,8 +131,8 @@ export function PersonalClient({
       ) : (
         <>
         <section>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-            This Week&apos;s Forms
+          <h2 className="mb-3 text-lg font-semibold">
+            This week&apos;s forms
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {currentWeekStatuses.map((fs) => (
@@ -153,8 +150,8 @@ export function PersonalClient({
 
       {pastWeeks.length > 0 && (
         <section>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
-            Submission History
+          <h2 className="mb-3 text-lg font-semibold">
+            Submission history
           </h2>
           <div className="space-y-6">
             {visiblePastWeeks.map((week) => (
@@ -204,7 +201,7 @@ export function PersonalClient({
       />
         </>
       )}
-    </div>
+    </PageContainer>
   )
 }
 
