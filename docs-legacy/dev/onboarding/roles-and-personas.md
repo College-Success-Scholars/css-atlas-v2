@@ -39,7 +39,7 @@ Every route declares its `access` in its contract (`shared/contracts/<domain>.ts
 
 Scholars (`program_role` scholar, often `app_role` null) get scholar nav / dashboard surfaces and **own** form submissions (uid-scoped `/api/form-logs` + Activity Log). Team leaders get supervisory tools (Memo, week-wide form logs). Developers get `/dev` tools and persona switching.
 
-Product vocabulary: [ubiquitous language](../../agents/ubiquitous_language.md).
+
 
 ---
 
