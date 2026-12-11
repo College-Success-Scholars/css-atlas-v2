@@ -11,6 +11,7 @@ const {
   mockRecognitionBoardSection,
   mockTutoringLogSection,
   mockFullAttendanceDetailSection,
+  mockMissingFormsSection,
 } = vi.hoisted(() => ({
   mockGetWeeklyMemo: vi.fn(),
   mockWeeklyMemoNavSync: vi.fn(() => null),
@@ -24,6 +25,11 @@ const {
   mockFullAttendanceDetailSection: vi.fn(() =>
     React.createElement("section", { "data-testid": "full-attendance-detail-section" })
   ),
+  mockMissingFormsSection: vi.fn(() => React.createElement("section", { "data-testid": "missing-forms-section" })),
+}))
+
+vi.mock("./missing-forms-section", () => ({
+  MissingFormsSection: mockMissingFormsSection,
 }))
 
 vi.mock("@/lib/server/data", () => ({
@@ -126,5 +132,11 @@ describe("WeeklyMemoAsyncContent", () => {
     expect(mockTutoringLogSection).toHaveBeenCalledWith({ data: memo.tutoringLog }, undefined)
     expect(mockRecognitionBoardSection).toHaveBeenCalledWith({ data: memo.recognitionBoard }, undefined)
     expect(mockFullAttendanceDetailSection).toHaveBeenCalledWith({ data: memo.fullAttendanceDetail }, undefined)
+  })
+
+  it("opens with the missing forms for a past week, before the numbers", async () => {
+    const markup = renderToStaticMarkup(await WeeklyMemoAsyncContent({ weekParam: "5" }))
+    expect(mockMissingFormsSection).toHaveBeenCalledWith({ rows: memo.teamLeaderRows, inProgress: false }, undefined)
+    expect(markup.indexOf("missing-forms-section")).toBeLessThan(markup.indexOf("weekly-kpi-cards"))
   })
 })
