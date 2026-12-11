@@ -279,6 +279,20 @@ async function toSection<T>(label: string, run: () => Promise<T>): Promise<Secti
   }
 }
 
+/**
+ * Reads that depend only on the mentee uid. Callers start them together with
+ * the mentee lookup so the review costs two database round trips, not five.
+ */
+function readMenteeActivity(menteeUid: string) {
+  return Promise.all([
+    getActiveSemesterRow(),
+    toSection("wahf", () => getWhafFormLogsByUid(menteeUid)),
+    toSection("tutoring", () => getTutorReportLogsByUid(menteeUid)),
+  ]);
+}
+
+type MenteeActivity = Awaited<ReturnType<typeof readMenteeActivity>>;
+
 /** Shared review composition once the mentee and viewer-specific preference are known. */
 async function composeReviewForMentee(params: {
   mentee: MenteeRow;
@@ -286,10 +300,11 @@ async function composeReviewForMentee(params: {
   selectedWeek: number | null;
   asOf: Date;
   meetingPreference: SectionResult<MeetingPreferenceOutput | null>;
+  activity: MenteeActivity;
 }): Promise<MenteeReview> {
   const { mentee, menteeUid, asOf, meetingPreference } = params;
+  const [semester, wahf, tutoring] = params.activity;
 
-  const semester = await getActiveSemesterRow();
   const calendar = buildSemesterCalendar({ semester, asOf });
 
   const identity: MenteeReviewIdentity = {
@@ -322,19 +337,15 @@ async function composeReviewForMentee(params: {
     });
   }
 
-  const [attendance, wahf, tutoring] = await Promise.all([
-    toSection("attendance", () =>
-      fetchMenteeAttendanceEvidence({
-        scholarUid: menteeUid,
-        semesterId: calendar.semesterId,
-        semesterStart: calendar.semesterStart ? new Date(calendar.semesterStart) : null,
-        semesterEnd: calendar.semesterEnd ? new Date(calendar.semesterEnd) : null,
-        asOf,
-      })
-    ),
-    toSection("wahf", () => getWhafFormLogsByUid(menteeUid)),
-    toSection("tutoring", () => getTutorReportLogsByUid(menteeUid)),
-  ]);
+  const attendance = await toSection("attendance", () =>
+    fetchMenteeAttendanceEvidence({
+      scholarUid: menteeUid,
+      semesterId: calendar.semesterId,
+      semesterStart: calendar.semesterStart ? new Date(calendar.semesterStart) : null,
+      semesterEnd: calendar.semesterEnd ? new Date(calendar.semesterEnd) : null,
+      asOf,
+    })
+  );
 
   return composeMenteeReview({
     asOf,
@@ -363,17 +374,26 @@ export async function getMenteeReviewByMentorKey(params: {
   const { mentorKey, menteeUid } = params;
   const asOf = params.asOf ?? new Date();
 
-  const mentees = await getMenteesByMentorKey(mentorKey);
+  // The caller's own preference is part of the review response (no standalone
+  // read endpoint); a read failure is an explicit section error, not "not set".
+  // Everything is read at once; RLS scopes each read, and nothing is returned
+  // unless the mentee is among the caller's assignments.
+  const [mentees, meetingPreference, activity] = await Promise.all([
+    getMenteesByMentorKey(mentorKey),
+    toSection("meeting_preference", () => getMeetingPreference(mentorKey, menteeUid)),
+    readMenteeActivity(menteeUid),
+  ]);
   const mentee = mentees.find((m) => m.scholar_uid === menteeUid);
   if (!mentee) return null;
 
-  // The caller's own preference is part of the review response (no standalone
-  // read endpoint); a read failure is an explicit section error, not "not set".
-  const meetingPreference = await toSection("meeting_preference", () =>
-    getMeetingPreference(mentorKey, menteeUid)
-  );
-
-  return composeReviewForMentee({ mentee, menteeUid, selectedWeek: params.selectedWeek, asOf, meetingPreference });
+  return composeReviewForMentee({
+    mentee,
+    menteeUid,
+    selectedWeek: params.selectedWeek,
+    asOf,
+    meetingPreference,
+    activity,
+  });
 }
 
 /**
@@ -387,10 +407,14 @@ export async function getMenteeReviewByUid(params: {
   asOf?: Date;
 }): Promise<MenteeReview | null> {
   const asOf = params.asOf ?? new Date();
-  const mentee = await getMenteeByUid(params.menteeUid);
+  const [mentee, activity] = await Promise.all([
+    getMenteeByUid(params.menteeUid),
+    readMenteeActivity(params.menteeUid),
+  ]);
   if (!mentee) return null;
 
   return composeReviewForMentee({
+    activity,
     mentee,
     menteeUid: params.menteeUid,
     selectedWeek: params.selectedWeek,
