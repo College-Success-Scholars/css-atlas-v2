@@ -294,26 +294,6 @@ export function canBrowseMcf(result: FormStatusResult): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Greeting
-// ---------------------------------------------------------------------------
-
-const EASTERN_TIMEZONE = "America/New_York"
-
-export function getGreeting(): string {
-  const hour = parseInt(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: EASTERN_TIMEZONE,
-      hour: "numeric",
-      hour12: false,
-    }).format(new Date()),
-    10,
-  )
-  if (hour < 12) return "Good morning"
-  if (hour < 17) return "Good afternoon"
-  return "Good evening"
-}
-
-// ---------------------------------------------------------------------------
 // Date formatting helpers
 // ---------------------------------------------------------------------------
 
@@ -345,6 +325,8 @@ export function formatCampusWeekRangeWithYear(weekNum: number): string {
   }
   return `${format(displayStart, "MMM d, yyyy")}\u2013${format(displayEnd, "MMM d, yyyy")}`
 }
+
+const EASTERN_TIMEZONE = "America/New_York"
 
 /** Date and time of submission in US Eastern (matches form deadline zone). */
 export function formatSubmittedDateTime(createdAt: string): string {

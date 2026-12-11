@@ -27,7 +27,7 @@ export function RecentGradesSummaryCard({ summary }: RecentGradesSummaryCardProp
     <Card className="min-w-0 gap-0 py-0 shadow-none">
       <CardContent className="space-y-3 px-[18px] py-4">
         <div className="space-y-1">
-          <h2 className="text-[17px] font-semibold">Recent grades</h2>
+          <h2 className="text-lg font-semibold">Recent grades</h2>
           <p className="text-[13px] text-muted-foreground">
             This week and last week · WAHF submissions
           </p>

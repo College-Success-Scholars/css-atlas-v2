@@ -1,5 +1,7 @@
 import { Suspense } from "react"
 
+import { PageContainer } from "@/components/layout/page-header"
+
 import { WeeklyMemoAsyncContent } from "./_components/weekly-memo-async-content"
 import { WeeklyMemoDataSkeleton } from "./_components/weekly-memo-data-skeleton"
 import { WeeklyMemoHeaderShell } from "./_components/weekly-memo-header-shell"
@@ -17,12 +19,12 @@ export default async function WeeklyMemoPage({ searchParams }: PageProps) {
 
   return (
     <WeeklyMemoNavProvider key={week ?? "current"}>
-      <main className="space-y-4 pb-4">
+      <PageContainer>
         <WeeklyMemoHeaderShell weekParam={week} />
         <Suspense key={week ?? "current"} fallback={<WeeklyMemoDataSkeleton />}>
           <WeeklyMemoAsyncContent weekParam={week} />
         </Suspense>
-      </main>
+      </PageContainer>
     </WeeklyMemoNavProvider>
   )
 }

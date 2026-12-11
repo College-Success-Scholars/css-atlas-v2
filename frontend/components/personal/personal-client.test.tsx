@@ -56,7 +56,7 @@ describe("personal form card layout", () => {
     } as unknown as PersonalClientProps
     const container = document.createElement("div")
     container.innerHTML = renderToStaticMarkup(<PersonalClient {...props} />)
-    expect(container.firstElementChild?.classList.contains("max-w-3xl")).toBe(true)
+    expect(container.firstElementChild?.classList.contains("max-w-6xl")).toBe(true)
 
     for (const formType of ["WAHF", "WPL", "MCF"]) {
       const title = Array.from(container.querySelectorAll("p")).find((p) => p.textContent === formType)!
@@ -99,7 +99,7 @@ describe("personal form card layout", () => {
 
   it("splits the MCF footer into equal View and Submit actions after a partial submission", () => {
     const history = renderHistory()
-    const page = history.closest(".space-y-8")!
+    const page = history.closest(".max-w-6xl")!
     const title = Array.from(page.querySelectorAll("p")).find((p) => p.textContent === "MCF")!
     const card = title.closest('[data-slot="card-content"]')!
     const actions = card.nextElementSibling!
@@ -113,7 +113,7 @@ describe("personal form card layout", () => {
   it("shows only a full-width View footer when all MCF submissions are complete", () => {
     fixture.completeMcf = true
     const history = renderHistory()
-    const page = history.closest(".space-y-8")!
+    const page = history.closest(".max-w-6xl")!
     const title = Array.from(page.querySelectorAll("p")).find((p) => p.textContent === "MCF")!
     const actions = title.closest('[data-slot="card-content"]')!.nextElementSibling!
     expect(actions.classList.contains("grid-cols-1")).toBe(true)

@@ -81,10 +81,10 @@ export function AssignmentsSection({ list }: { list: AssignmentList }) {
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2
           id="assignments-heading"
-          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          className="text-lg font-semibold"
         >
           Assignments
-          {open.length > 0 ? <span className="ml-1.5 tabular-nums">({open.length})</span> : null}
+          {open.length > 0 ? <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">({open.length})</span> : null}
         </h2>
         {list.can_manage ? (
           <Button size="sm" className="cursor-pointer" onClick={() => openForm({ mode: "create" })}>
