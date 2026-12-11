@@ -1,4 +1,4 @@
-import { BookOpenCheck, Briefcase, ChartColumn, ClipboardCheck, DoorOpen, Gauge, GraduationCap, Handshake, Home, SquareTerminal, BookUser, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, Briefcase, ChartColumn, ClipboardCheck, Database, DoorOpen, Gauge, GraduationCap, Handshake, Home, SquareTerminal, BookUser, type LucideIcon } from "lucide-react";
 import type { UserRole } from "@/lib/auth";
 
 export type SidebarNavItem = { title: string; url: string; icon: LucideIcon; isActive?: boolean; badge?: number };
@@ -41,10 +41,15 @@ export function getRoleBasedNav(
 }
 
 /** The sidebar's "Additional" group: less-used team leader tools. */
-export function getRoleBasedAdditionalNav(role: UserRole, showHoursBenchmark: boolean): SidebarNavItem[] {
+export function getRoleBasedAdditionalNav(role: UserRole, showDeveloperTools: boolean): SidebarNavItem[] {
   if (role !== "team-leader" && role !== "developer") return [];
   return [
     { title: "Room", url: "/dashboard/room", icon: DoorOpen },
-    ...(showHoursBenchmark ? [{ title: "Hours Benchmark", url: "/dashboard/hours-benchmark", icon: Gauge }] : []),
+    ...(showDeveloperTools
+      ? [
+          { title: "Hours Benchmark", url: "/dashboard/hours-benchmark", icon: Gauge },
+          { title: "Program Data", url: "/dashboard/program-data", icon: Database },
+        ]
+      : []),
   ];
 }

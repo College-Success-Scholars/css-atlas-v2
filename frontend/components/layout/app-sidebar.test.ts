@@ -36,7 +36,7 @@ describe("sidebar role navigation", () => {
     const platform = getRoleBasedNav("developer", true, true).map((item) => item.title)
     expect(platform).not.toContain("Room")
     expect(platform).not.toContain("Hours Benchmark")
-    expect(getRoleBasedAdditionalNav("developer", true).map((item) => item.title)).toEqual(["Room", "Hours Benchmark"])
+    expect(getRoleBasedAdditionalNav("developer", true).map((item) => item.title)).toEqual(["Room", "Hours Benchmark", "Program Data"])
     expect(getRoleBasedAdditionalNav("team-leader", false).map((item) => item.title)).toEqual(["Room"])
     expect(getRoleBasedAdditionalNav("scholar", false)).toEqual([])
   })

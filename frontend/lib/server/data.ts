@@ -27,6 +27,7 @@ import * as attendance from "@css-atlas/shared/contracts/attendance";
 import { getEffectiveScholarId } from "@css-atlas/shared/auth";
 import * as sessionLogs from "@css-atlas/shared/contracts/session-logs";
 import * as users from "@css-atlas/shared/contracts/users";
+import * as programData from "@css-atlas/shared/contracts/program-data";
 import type { ScholarInRoom, ScholarNoShow, ScholarWithCompletedSession, SessionLogRow } from "@css-atlas/shared/contracts/session-logs";
 import type { MemoUserRow, TeamLeaderRow } from "@css-atlas/shared/contracts/users";
 import type {
@@ -347,4 +348,8 @@ export async function getWeeklyMemoPdf(weekNum: number): Promise<Response> {
 
 export async function getHoursBenchmarkReport() {
   return callEndpoint(hoursBenchmark.getReport);
+}
+
+export async function listProgramDataSemesters() {
+  return callEndpoint(programData.listSemesters);
 }
