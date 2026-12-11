@@ -32,7 +32,7 @@ vi.mock("../supabase/client.js", () => {
     getSupabaseClient: () => client,
     getSupabaseAuthClient: () => ({
       auth: {
-        getUser: async () => ({ data: { user: { id: "user-1", email: "tl@example.com" } }, error: null }),
+        getClaims: async () => ({ data: { claims: { sub: "user-1", email: "tl@example.com" } }, error: null }),
       },
     }),
     getSupabaseServiceRoleClient: () => client,

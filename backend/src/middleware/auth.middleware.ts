@@ -79,15 +79,18 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
 
   // The profile read below is authorized by the same token (RLS), so it runs
   // alongside verification instead of after it. Its result is used only once
-  // getUser confirms the token and the user id it was keyed on.
+  // getClaims confirms the token and the user id it was keyed on.
   const claimedUserId = tokenSubject(token);
   const supabase = getSupabaseClient();
   const profileRead = claimedUserId ? readProfileWithRoster(supabase, claimedUserId) : null;
   profileRead?.catch(() => undefined);
 
-  // Verify token with publishable key client
-  const { data: { user }, error } = await authSupabase.auth.getUser(token);
-  if (error || !user) return false;
+  // Verify the token. With asymmetric JWT signing keys this checks the
+  // signature locally against the cached JWKS; with the legacy shared secret
+  // it falls back to a getUser round trip to Supabase Auth.
+  const { data, error } = await authSupabase.auth.getClaims(token);
+  if (error || !data?.claims.sub) return false;
+  const user = { id: data.claims.sub, email: data.claims.email };
 
   // Store token so downstream services can create user-scoped clients
   req.accessToken = token;
