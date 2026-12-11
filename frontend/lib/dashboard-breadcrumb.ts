@@ -10,6 +10,7 @@ const DASHBOARD_PAGE_TITLES: Record<string, string> = {
   "/dashboard/mentee": "Mentees",
   "/dashboard/memo": "Memo",
   "/dashboard/hours-benchmark": "Hours Benchmark",
+  "/dashboard/program-data": "Program Data",
   "/dashboard/opportunities": "Opportunities",
   "/dashboard/events": "Events",
   "/dashboard/settings": "Settings",
