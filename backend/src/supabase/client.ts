@@ -45,7 +45,7 @@ export function getSupabaseClient(): AppSupabaseClient {
   });
 }
 
-/** Publishable key client (no user context) — use only for auth.getUser() token verification. */
+/** Publishable key client (no user context) — use only for auth.getClaims() token verification. */
 export function getSupabaseAuthClient(): AppSupabaseClient {
   if (authClient) return authClient;
   const url = process.env.SUPABASE_URL;
