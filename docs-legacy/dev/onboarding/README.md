@@ -1,6 +1,6 @@
 # Onboarding
 
-**Docs:** `docs/dev/onboarding/README.md`
+**Docs:** `docs-legacy/dev/onboarding/README.md`
 
 ## Navigation
 
@@ -57,13 +57,13 @@ Full don’t-touch list and when to ping: [Ask / don’t touch](ask-and-dont-tou
 
 ## Tickets
 
-Product/behavior changes need a GitHub Issue first (use the **Bug**, **Feature**, **Chore**, or **Architecture alert** templates). Conventions and architectural-alert CLI: [`docs/agents/issue-tracker.md`](../../agents/issue-tracker.md). Requires `gh` for scripted alerts (`gh auth login`).
+Product/behavior changes need a GitHub Issue first (use the **Bug**, **Feature**, **Chore**, or **Architecture alert** templates). Requires `gh` for scripted alerts (`gh auth login`).
 
 ## Pull requests
 
 - **Base branch:** `develop` for normal work. Juniors never target `main` — see [Branching & reviews](branching-and-reviews.md).
 - **Review:** CODEOWNERS requires a **Senior Developer** approval before the PR can merge into `develop`.
-- **Description:** follow **[`docs/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)** (Summary, Changelog, Test plan with the package scripts you actually ran). There is no auto-injected `.github` PR template yet — copy from that file when opening the PR. Link with `Fixes #<n>`.
+- **Description:** follow **[`docs-legacy/dev/pr/TEMPLATE.md`](../pr/TEMPLATE.md)** (Summary, Changelog, Test plan with the package scripts you actually ran). There is no auto-injected `.github` PR template yet — copy from that file when opening the PR. Link with `Fixes #<n>`.
 
 ---
 

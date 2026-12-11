@@ -14,7 +14,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEMPLATE_FILE="${ROOT}/docs/dev/frontend/app/auth/email-templates/confirm-signup.html"
+TEMPLATE_FILE="${ROOT}/supabase/templates/confirm-signup.html"
 
 if [[ ! -f "$TEMPLATE_FILE" ]]; then
   echo "error: template file not found: $TEMPLATE_FILE" >&2

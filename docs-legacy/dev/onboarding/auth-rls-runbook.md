@@ -1,6 +1,6 @@
 # Auth & RLS runbook
 
-**Docs:** `docs/dev/onboarding/auth-rls-runbook.md`
+**Docs:** `docs-legacy/dev/onboarding/auth-rls-runbook.md`
 
 ## Navigation
 

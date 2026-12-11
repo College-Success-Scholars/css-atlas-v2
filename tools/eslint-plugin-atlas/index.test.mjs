@@ -89,3 +89,38 @@ export const label = (d: Date) => day.format(d) + d.toLocaleDateString("en-US");
   // the one sanctioned place; it lives in shared/, which the apps' lint does not cover.
   assert.equal(lint(EASTERN_TIME_AFTER_PR_160, "no-per-call-intl").length, 1);
 });
+
+// frontend/components/dashboard/widgets/directory-dashboard.tsx at 9852189:
+// the one inline disable left in the apps, hiding a missing effect dependency.
+const DIRECTORY_DASHBOARD_DISABLE = `
+useEffect(() => {
+  void run();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.view, state.sort]);
+`;
+
+test("no-disable-comment flags the inline disable in the directory dashboard", () => {
+  const messages = lint(DIRECTORY_DASHBOARD_DISABLE, "no-disable-comment").filter((m) => m.ruleId === "atlas/no-disable-comment");
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].message, /eslint-baseline\.json/);
+});
+
+test("no-disable-comment cannot be switched off by a file-wide disable", () => {
+  const code = `/* eslint-disable */\nexport const answer = 42 as unknown as string;\n`;
+  const linter = new Linter({ configType: "flat" });
+  const messages = linter.verify(code, [
+    {
+      files: ["**/*.ts"],
+      languageOptions: { parser: tseslint.parser },
+      linterOptions: { noInlineConfig: true },
+      plugins: { atlas },
+      rules: { "atlas/no-disable-comment": "error", "atlas/no-double-cast": "error" },
+    },
+  ], "fixture.ts");
+  const errors = messages.filter((message) => message.severity === 2).map((message) => message.ruleId);
+  assert.deepEqual(errors.sort(), ["atlas/no-disable-comment", "atlas/no-double-cast"]);
+});
+
+test("no-disable-comment allows ordinary comments that mention eslint", () => {
+  assert.deepEqual(lint("// run eslint before pushing\nexport const x = 1;\n", "no-disable-comment"), []);
+});

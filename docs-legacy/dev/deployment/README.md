@@ -1,7 +1,7 @@
 # Deployment
 
 **Location:** repo root (`Dockerfile.*`, `docker-compose.yml`, `.railway/railway.ts`)  
-**Docs:** `docs/dev/deployment/README.md`
+**Docs:** `docs-legacy/dev/deployment/README.md`
 
 ## Navigation
 
@@ -13,7 +13,7 @@ Related: [IT review](../it-review.md) · [Scripts](../scripts/README.md) · [Sup
 
 ## Purpose
 
-How CSS Atlas is hosted and wired in production, CI, and local Docker — separate from the in-repo **application** layout in [`docs/dev/README.md`](../README.md).
+How CSS Atlas is hosted and wired in production, CI, and local Docker.
 
 ---
 
@@ -37,7 +37,7 @@ Supabase (Postgres + Auth + RLS)
 
 - Domain data goes **frontend → backend → Supabase**. The frontend does not run domain queries against Supabase.
 - Auth signup/login/session stay on the frontend Supabase client; the backend only **verifies** the JWT and applies RLS via `runWithToken` / `getSupabaseClient()`.
-- Backend talks to Postgres (tables + RPCs) only — **no Supabase Edge Functions** in this stack. See [`docs/dev/supabase/README.md`](../supabase/README.md#access-pattern).
+- Backend talks to Postgres (tables + RPCs) only — **no Supabase Edge Functions** in this stack. See [`docs-legacy/dev/supabase/README.md`](../supabase/README.md#access-pattern).
 
 ---
 
@@ -62,7 +62,7 @@ Nixpacks alone is not enough: `shared/` lives outside a package root, so builds 
 | Piece | Role |
 |-------|------|
 | Cloud Supabase | Source of truth for Postgres, Auth, RLS |
-| Schema changes | Baseline in [`supabase/migrations/`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/supabase/migrations) (history aligned with linked remote); new DDL via migration PRs — see [`docs/dev/supabase/README.md`](../supabase/README.md). Never re-push the baseline onto prod. |
+| Schema changes | Baseline in [`supabase/migrations/`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/supabase/migrations) (history aligned with linked remote); new DDL via migration PRs — see [`docs-legacy/dev/supabase/README.md`](../supabase/README.md). Never re-push the baseline onto prod. |
 
 ---
 
@@ -94,7 +94,7 @@ Smoke checks only: `GET /` health, auth-gated `401`s on major `/api/*` routes, C
 
 ## Environment variables by layer
 
-Canonical lists: [`docs/dev/README.md` — Environment Variables](../README.md#environment-variables), [`backend/.env.example`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/backend/.env.example), [`frontend/.env.example`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/frontend/.env.example).
+Canonical lists: [`backend/.env.example`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/backend/.env.example), [`frontend/.env.example`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/frontend/.env.example).
 
 | Concern | Variables |
 |---------|-----------|
@@ -112,7 +112,7 @@ Never commit real `.env` files; inject secrets in Railway / CI.
 1. Backend `GET /` returns 200; Railway healthchecks green.
 2. `CORS_ORIGIN` includes the live frontend origin; smoke with matching `SMOKE_ORIGIN`.
 3. Frontend can reach backend via `BACKEND_URL` / `NEXT_PUBLIC_BACKEND_URL`. Weekly memo PDF export uses `BACKEND_URL` through `GET /api/memo/pdf` on the Next host, not a browser call to Express.
-4. Supabase Auth redirect / Site URL match the frontend origin (see [`docs/dev/frontend/app/auth/README.md`](../frontend/app/auth/README.md)).
+4. Supabase Auth redirect / Site URL match the frontend origin.
 5. Against a live backend: `BASE_URL=… SMOKE_ORIGIN=… bash scripts/smoke-test.sh`.
 
 ---

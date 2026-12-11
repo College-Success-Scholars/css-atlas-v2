@@ -26,6 +26,6 @@ A service's signature now states what it produces, how it can fail, and that it 
 ## Trade-offs
 
 - **Two styles coexist until migration ends.** This is the nuance the guardrails exist to remove, so the migration should finish rather than stall. New services use Effect; a Promise service is migrated when it is next changed.
-- **Learning curve** for developers new to Effect. The rules in `docs/dev/backend/src/controllers/README.md` cover the subset in use: `Effect.gen`, `yield*`, domain errors, `CurrentCaller`, `Effect.promise`, `Effect.die`.
+- **Learning curve** for developers new to Effect. The rules in `docs-legacy/dev/backend/src/controllers/README.md` cover the subset in use: `Effect.gen`, `yield*`, domain errors, `CurrentCaller`, `Effect.promise`, `Effect.die`.
 - **The request token still lives in AsyncLocalStorage** (`supabase/client.ts`). It was verified to survive Effect's scheduling under concurrent requests; moving the Supabase client into an Effect service is a later step.
 - **Two installed copies of effect** (shared's and the backend's) until the repo uses npm workspaces. Both are `~4.1`, and nothing passes Effect values between them: `shared` only exposes schemas and `validate()`.

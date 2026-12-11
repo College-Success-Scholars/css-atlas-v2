@@ -421,7 +421,6 @@ export function DirectoryDashboard({ canViewTeamLeaderForms = false, viewerId = 
     };
     void run();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.view, state.sort, state.team, state.programRole, state.cohort, debouncedSearch, flatPage.currentCursor]);
 
   const updateState = (next: DirectoryState) => {
