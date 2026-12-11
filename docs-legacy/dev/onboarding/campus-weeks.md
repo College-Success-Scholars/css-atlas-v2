@@ -1,6 +1,6 @@
 # Campus weeks
 
-**Docs:** `docs/dev/onboarding/campus-weeks.md`
+**Docs:** `docs-legacy/dev/onboarding/campus-weeks.md`
 
 ## Navigation
 

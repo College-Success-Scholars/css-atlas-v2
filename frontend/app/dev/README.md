@@ -19,14 +19,14 @@ Developers can switch personas from the sidebar or `/dev` layout:
 - **My profile** — your real identity and write access
 - **Test personas** — read-only for mutations; read-via-POST queries (dashboard, forms, logs) still work
 
-Mutation denylist: [`docs/dev/backend/src/middleware/README.md`](../../../docs/dev/backend/src/middleware/README.md).
+Mutation denylist: `backend/src/middleware/reject-writes-when-acting.ts`.
 
-Cloud SQL and seed data: [`docs/dev/supabase/README.md`](../../../docs/dev/supabase/README.md).
+Cloud SQL and seed data: [`docs-legacy/dev/supabase/README.md`](../../../docs/dev/supabase/README.md).
 
 ### Adding a new persona
 
 1. Pick a `user_roster.uid` whose data matches the scenario (scholar, TL with mentees, etc.).
-2. Insert a row into `dev_test_profiles` (see seed script pattern in `docs/dev/supabase/003_seed_test_profiles.sql`).
+2. Insert a row into `dev_test_profiles` (see seed script pattern in `docs-legacy/dev/supabase/003_seed_test_profiles.sql`).
 3. If new tables need cross-user reads, add a `developer_read_*` policy in `002_rls_developer_read.sql` and apply in Supabase SQL Editor.
 
 ### New self-scoped pages

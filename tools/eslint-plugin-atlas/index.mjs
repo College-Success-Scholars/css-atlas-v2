@@ -4,7 +4,11 @@
  * Each rule bans one source of nuance outright and says what to do instead.
  * Where a rule applies (and which legacy files are grandfathered) is decided
  * by each app's eslint.config.mjs + eslint-baseline.json, not here.
- * See docs/dev/guardrails.md.
+ *
+ * To add a rule: ban the pattern here with a message that names the
+ * replacement, switch it on in the app's eslint.config.mjs, grandfather
+ * today's violations with `node ../tools/lint-baseline.mjs --write`, and prove
+ * it in index.test.mjs against the real code that caused the problem.
  */
 
 /** Build a rule that reports every node matched by one of `selectors`. */
@@ -97,6 +101,26 @@ const rules = {
       "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length>=2]",
     ],
   ),
+  "no-disable-comment": {
+    meta: {
+      type: "problem",
+      docs: { description: "Ban inline eslint-disable comments." },
+      schema: [],
+      messages: {
+        banned:
+          "Do not switch lint off inline. Fix the code. A file that broke a rule before the rule existed is grandfathered in eslint-baseline.json, which only shrinks.",
+      },
+    },
+    create(context) {
+      return {
+        Program() {
+          for (const comment of context.sourceCode.getAllComments()) {
+            if (/^\s*eslint-(disable|enable)\b/.test(comment.value)) context.report({ loc: comment.loc, messageId: "banned" });
+          }
+        },
+      };
+    },
+  },
 };
 
 export default { meta: { name: "eslint-plugin-atlas" }, rules };

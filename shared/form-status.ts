@@ -3,8 +3,7 @@
  * @module shared
  *
  * The one place that knows when each required form is due and what state a
- * team leader's or scholar's submissions are in. See "Time and compliance
- * windows" in docs/agents/ubiquitous_language.md.
+ * team leader's or scholar's submissions are in.
  *
  *   WAHF   due Thursday 11:59:59.999 PM (Eastern) of its campus week
  *   WPL    due Friday 5:00 PM (Eastern)

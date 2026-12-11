@@ -7,7 +7,6 @@ on:
       - "docs/**"
       - "shared/**/*.ts"
       - "backend/src/**"
-      - "backend/API.md"
       - "frontend/lib/**"
       - "frontend/components/personal/utils.ts"
       - "frontend/components/mentee-monitoring/utils.ts"

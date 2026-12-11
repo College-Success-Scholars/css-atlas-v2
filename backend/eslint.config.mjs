@@ -2,7 +2,7 @@
  * Backend guardrails. Every rule here is categorical: it bans a pattern
  * outright rather than asking for judgement. Files that predate a rule are
  * grandfathered in eslint-baseline.json, which may only shrink
- * (`npm run lint:baseline`). See docs/dev/guardrails.md.
+ * (`npm run lint:baseline`).
  */
 import { readFileSync } from "node:fs";
 import tseslint from "typescript-eslint";
@@ -18,8 +18,9 @@ export default [
     files: ["src/**/*.ts"],
     languageOptions: { parser: tseslint.parser },
     plugins: { "@typescript-eslint": tseslint.plugin, atlas },
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    linterOptions: { noInlineConfig: true },
     rules: {
+      "atlas/no-disable-comment": "error",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": "error",
       "atlas/no-enum": "error",
