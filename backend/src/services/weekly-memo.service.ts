@@ -72,6 +72,7 @@ export function weekNavigation(data: {
 }
 
 /** Matches backend WEEKLY_MEMO_SNAPSHOT_COMPLETE_PERCENT in weekly-memo-report.service.ts */
+const easternWeekdayLongFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: EASTERN_TIMEZONE })
 const SNAPSHOT_COMPLETE_PERCENT = 80
 
 
@@ -239,10 +240,7 @@ function visitsTrendText(
   if (thisWeekCount === 0 && lastComparableCount === 0) return ""
   const direction = thisWeekCount >= lastComparableCount ? "up" : "down"
   if (selectedWeek === currentCampusWeek) {
-    const weekday = asOf.toLocaleDateString("en-US", {
-      weekday: "long",
-      timeZone: EASTERN_TIMEZONE,
-    })
+    const weekday = easternWeekdayLongFormat.format(asOf)
     return `${direction} vs last ${weekday}`
   }
   return `${direction} vs last week`

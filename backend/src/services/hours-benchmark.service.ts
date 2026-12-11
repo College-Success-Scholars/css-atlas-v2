@@ -101,6 +101,25 @@ export type HoursBenchmarkTutoringBreakdowns = {
   tutoringByDay: HoursBenchmarkTutoringGroup[];
 };
 
+// Intl formatters are costly to build, so each shape is built once.
+const easternDateKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: EASTERN_TIMEZONE });
+const easternMonthDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: EASTERN_TIMEZONE, month: "short", day: "numeric" });
+const monthDayYearFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: EASTERN_TIMEZONE,
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const slugFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: EASTERN_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 const DAY_SORT_ORDER: Record<string, number> = {
   Mon: 0,
   Tue: 1,
@@ -131,17 +150,13 @@ function tutoringSessionDateKey(row: Pick<TutorReportWeekRow, "date" | "start_ti
   if (!row.start_time) return "";
   const start = new Date(row.start_time);
   if (Number.isNaN(start.getTime())) return "";
-  return start.toLocaleDateString("en-CA", { timeZone: EASTERN_TIMEZONE });
+  return easternDateKeyFormat.format(start);
 }
 
 function tutoringSessionDateLabel(dateKey: string): string {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return "—";
   try {
-    return parseEasternDate(dateKey).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: EASTERN_TIMEZONE,
-    });
+    return easternMonthDayFormat.format(parseEasternDate(dateKey));
   } catch {
     return "—";
   }
@@ -257,22 +272,9 @@ function part(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTyp
 
 /** Eastern prepared-at stamp shared by the PDF filename and the printout. */
 export function hoursBenchmarkPreparedAt(now = new Date()) {
-  const labelParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).formatToParts(now);
+  const labelParts = monthDayYearFormat.formatToParts(now);
   const label = `${part(labelParts, "month")} ${part(labelParts, "day")}, ${part(labelParts, "year")}`;
-  const slugParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
+  const slugParts = slugFormat.formatToParts(now);
   const slug = `${part(slugParts, "year")}-${part(slugParts, "month")}-${part(slugParts, "day")}-${part(slugParts, "hour")}${part(slugParts, "minute")}`;
   return { label, slug };
 }
@@ -296,21 +298,12 @@ export function parseHoursBenchmarkHeatmapScope(raw: unknown): HoursBenchmarkHea
 }
 
 function formatMonthDay(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-  }).formatToParts(date);
+  const parts = easternMonthDayFormat.formatToParts(date);
   return `${part(parts, "month")} ${part(parts, "day")}`;
 }
 
 function formatMonthDayYear(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).formatToParts(date);
+  const parts = monthDayYearFormat.formatToParts(date);
   return `${part(parts, "month")} ${part(parts, "day")}, ${part(parts, "year")}`;
 }
 
