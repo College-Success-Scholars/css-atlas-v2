@@ -459,6 +459,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          last_goal_met: string | null
           meeting_date: string | null
           meeting_notes: string | null
           meeting_time: string | null
@@ -468,6 +469,7 @@ export type Database = {
           mentor_uid: string | null
           met_in_person: string | null
           needs_tutor: string | null
+          next_week_goal: string | null
           reason_no_meeting: string | null
           submitted_by_email: string | null
           support_rank: string | null
@@ -478,6 +480,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          last_goal_met?: string | null
           meeting_date?: string | null
           meeting_notes?: string | null
           meeting_time?: string | null
@@ -487,6 +490,7 @@ export type Database = {
           mentor_uid?: string | null
           met_in_person?: string | null
           needs_tutor?: string | null
+          next_week_goal?: string | null
           reason_no_meeting?: string | null
           submitted_by_email?: string | null
           support_rank?: string | null
@@ -496,6 +500,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          last_goal_met?: string | null
           meeting_date?: string | null
           meeting_notes?: string | null
           meeting_time?: string | null
@@ -505,6 +510,7 @@ export type Database = {
           mentor_uid?: string | null
           met_in_person?: string | null
           needs_tutor?: string | null
+          next_week_goal?: string | null
           reason_no_meeting?: string | null
           submitted_by_email?: string | null
           support_rank?: string | null
@@ -1488,8 +1494,10 @@ export type Database = {
           course_change_details: string | null
           course_changes: string | null
           created_at: string
+          hardest_class_confidence: number | null
           id: string
           missed_assignments: string | null
+          missed_class_count: number | null
           missed_classes: string | null
           scholar_name: string | null
           scholar_uid: string | null
@@ -1503,8 +1511,10 @@ export type Database = {
           course_change_details?: string | null
           course_changes?: string | null
           created_at?: string
+          hardest_class_confidence?: number | null
           id?: string
           missed_assignments?: string | null
+          missed_class_count?: number | null
           missed_classes?: string | null
           scholar_name?: string | null
           scholar_uid?: string | null
@@ -1517,8 +1527,10 @@ export type Database = {
           course_change_details?: string | null
           course_changes?: string | null
           created_at?: string
+          hardest_class_confidence?: number | null
           id?: string
           missed_assignments?: string | null
+          missed_class_count?: number | null
           missed_classes?: string | null
           scholar_name?: string | null
           scholar_uid?: string | null
