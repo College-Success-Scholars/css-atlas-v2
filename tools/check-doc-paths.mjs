@@ -38,7 +38,11 @@ export function missingPaths(text, exists) {
 }
 
 function main() {
-  const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter((f) => SCANNED.test(f) && !NOT_SCANNED.test(f));
+  // Skills installed from upstream (skills-lock.json) describe generic layouts, not this repo.
+  const vendored = existsSync("skills-lock.json")
+    ? Object.keys(JSON.parse(readFileSync("skills-lock.json", "utf8")).skills).map((name) => `.agents/skills/${name}/`)
+    : [];
+  const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter((f) => SCANNED.test(f) && !NOT_SCANNED.test(f) && !vendored.some((dir) => f.startsWith(dir)));
   const ignored = (path) => {
     try {
       execFileSync("git", ["check-ignore", "-q", path]);

@@ -70,6 +70,5 @@ Product/behavior changes need a GitHub Issue first (use the **Bug**, **Feature**
 ## Related reference
 
 - [Handbook home](../README.md) — architecture, env vars, standards
-- [Ubiquitous language](../../agents/ubiquitous_language.md) — domain glossary
 - [REST API](../backend/api.md) — HTTP contracts
 - [Supabase test profiles](../supabase/README.md) — SQL setup for personas

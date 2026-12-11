@@ -51,8 +51,5 @@
   "ignoreBinaries": [
     "supabase",
     "mkdocs"
-  ],
-  "ignore": [
-    ".eval/**"
   ]
 }
