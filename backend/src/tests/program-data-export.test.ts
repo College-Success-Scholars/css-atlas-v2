@@ -31,9 +31,10 @@ const { db, fakeClient } = vi.hoisted(() => {
       order: (column: string, options?: { ascending?: boolean }) => (
         keys.push({ column, ascending: options?.ascending ?? true }), api
       ),
-      range: async (from: number, to: number) => ({ data: project(sorted().slice(from, to + 1)), error: null }),
+      range: async (from: number, to: number) => ({ data: project(sorted().slice(from, Math.min(to + 1, from + 1000))), error: null }),
       maybeSingle: async () => ({ data: project(rows)[0] ?? null, error: null }),
-      then: (resolve: (v: unknown) => unknown) => resolve({ data: project(sorted()), error: null }),
+      // PostgREST answers at most 1,000 rows however the query is written.
+      then: (resolve: (v: unknown) => unknown) => resolve({ data: project(sorted().slice(0, 1000)), error: null }),
     };
     return api;
   }
@@ -145,6 +146,14 @@ describe("semester program-health export", () => {
     const res = await download("/api/program-data/semesters/2/export");
     const files = unzipSync(new Uint8Array(res.body as Buffer));
     expect(csvRows(files, "traffic.csv")).toHaveLength(2501);
+  });
+
+  it("reads every tutoring enrollment, even past 1,000 for one batch of sessions", async () => {
+    db.tutoring_sessions = [{ id: "s1", semester_id: 2, created_at: "2026-09-01T00:00:00+00:00", tutor_id: "t" }];
+    db.tutoring_session_scholars = Array.from({ length: 1200 }, (_, i) => ({ session_id: "s1", scholar_uid: String(1000 + i) }));
+    const res = await download("/api/program-data/semesters/2/export");
+    const files = unzipSync(new Uint8Array(res.body as Buffer));
+    expect(csvRows(files, "tutoring_session_scholars.csv")).toHaveLength(1201);
   });
 
   it("404s an unknown semester", async () => {

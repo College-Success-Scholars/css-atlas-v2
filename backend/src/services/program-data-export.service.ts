@@ -276,12 +276,20 @@ async function readTutoringSessionScholars(sessionIds: string[]): Promise<Row[]>
   const supabase = getSupabaseServiceRoleClient();
   const rows: Row[] = [];
   for (let start = 0; start < sessionIds.length; start += 200) {
-    const { data, error } = await supabase
-      .from("tutoring_session_scholars")
-      .select("session_id, scholar_uid")
-      .in("session_id", sessionIds.slice(start, start + 200));
-    if (error) throw new Error(`tutoring_session_scholars: ${error.message}`);
-    rows.push(...((data ?? []) as Row[]));
+    const chunk = sessionIds.slice(start, start + 200);
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await supabase
+        .from("tutoring_session_scholars")
+        .select<string, Row>("session_id, scholar_uid")
+        .in("session_id", chunk)
+        .order("session_id")
+        .order("scholar_uid")
+        .range(offset, offset + PAGE - 1);
+      if (error) throw new Error(`tutoring_session_scholars: ${error.message}`);
+      const page = data ?? [];
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
   }
   return rows;
 }
