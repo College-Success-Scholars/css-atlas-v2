@@ -5,10 +5,20 @@
  * Server-side loader for the "Coming up" list. A failure in either source
  * leaves that source out instead of breaking the page.
  */
+import { cache } from "react"
 import { listAssignments, type Assignment } from "@css-atlas/shared/contracts/assignments"
 import { listUpcomingEvents } from "@css-atlas/shared/contracts/events"
 import { callEndpoint } from "@/lib/server/api-client"
 import { buildComingUp, type ComingUpItem } from "./coming-up"
+
+/**
+ * The calendar feed for the next `days` days, or null if it can't be read.
+ * Cached per request, so a page can start it before its auth check and
+ * loadComingUp picks up the same request instead of waiting behind it.
+ */
+export const loadUpcomingCalendar = cache((days: number) =>
+  callEndpoint(listUpcomingEvents, { query: { days } }).catch(() => null)
+)
 
 export async function loadComingUp(options: {
   /** Calendar events starting within this many days. */
@@ -17,7 +27,7 @@ export async function loadComingUp(options: {
   includeAssignments: boolean
 }): Promise<{ items: ComingUpItem[]; assignments: readonly Assignment[] }> {
   const [calendar, assignments] = await Promise.all([
-    callEndpoint(listUpcomingEvents, { query: { days: options.days } }).catch(() => null),
+    loadUpcomingCalendar(options.days),
     options.includeAssignments
       ? callEndpoint(listAssignments)
           .then((list) => list.assignments)
