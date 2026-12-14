@@ -35,7 +35,7 @@ import {
 // popup. The popup shows someone else's submissions, so it passes `readOnly` to
 // drop the viewer's own Workday shortcut and `variant="directory"` for its layout.
 
-const WORKDAY_URL = "https://www.myworkday.com/umd/login-saml2.htmld"
+const WORKDAY_URL = "https://wd115.myworkday.com/umd"
 
 export const FORM_TYPES: FormType[] = ["WAHF", "WPL", "MCF"]
 
