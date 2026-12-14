@@ -174,13 +174,13 @@ describe("personal form card layout", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null)
     renderInteractivePage()
     const shortcut = screen.getByRole("link", { name: /^Open Workday/ })
-    expect(shortcut.getAttribute("href")).toBe("https://www.myworkday.com/umd/login-saml2.htmld")
+    expect(shortcut.getAttribute("href")).toBe("https://wd115.myworkday.com/umd")
     expect(shortcut.getAttribute("target")).toBe("_blank")
     expect(shortcut.getAttribute("rel")).toBe("noopener noreferrer")
     expect(screen.getByText("Enter your hours in Workday")).toBeDefined()
     fireEvent.click(shortcut)
     expect(open).toHaveBeenCalledExactlyOnceWith(
-      "https://www.myworkday.com/umd/login-saml2.htmld",
+      "https://wd115.myworkday.com/umd",
       "_blank",
       "popup=yes,width=1100,height=800,noopener,noreferrer",
     )
