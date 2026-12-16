@@ -24,6 +24,8 @@ import { getCurrentUser } from "@/lib/server/queries";
 import { listTestProfiles, type DevTestProfile } from "@css-atlas/shared/contracts/dev";
 import { listAssignments, type AssignmentList } from "@css-atlas/shared/contracts/assignments";
 import { callEndpoint } from "@/lib/server/api-client";
+import { listScheduleRequests, type ScheduleRequestList } from "@css-atlas/shared/contracts/schedules";
+import { canApproveScheduleChanges } from "@css-atlas/shared/auth";
 import { canAccessWeeklyMemo, isDeveloperProfile } from "@/lib/auth";
 import { ProfilesRow } from "@/lib/supabase/server";
 
@@ -44,14 +46,17 @@ export default async function DashboardLayout({
 
   const profile = meResult.profile as ProfilesRow;
   const isDeveloper = isDeveloperProfile(meResult.realProfile ?? null);
-  // The Personal link shows how many assignments are still open, so they are
-  // seen without opening the page. A failure in either read must not break navigation.
-  const [testProfiles, assignments]: [readonly DevTestProfile[], AssignmentList | null] = await Promise.all([
+  // The Personal link shows how many assignments are still open, plus the schedule
+  // requests waiting for an approver, so they are seen without opening the page.
+  // A failure in any read must not break navigation.
+  const [testProfiles, assignments, scheduleRequests]: [readonly DevTestProfile[], AssignmentList | null, ScheduleRequestList | null] = await Promise.all([
     isDeveloper ? callEndpoint(listTestProfiles).catch(() => []) : [],
     canAccessWeeklyMemo(profile) ? callEndpoint(listAssignments).catch(() => null) : null,
+    canApproveScheduleChanges(profile) ? callEndpoint(listScheduleRequests).catch(() => null) : null,
   ]);
-  const openAssignmentCount =
-    assignments?.assignments.filter((a) => a.assigned_to_me && !a.completed).length ?? 0;
+  const openItemCount =
+    (assignments?.assignments.filter((a) => a.assigned_to_me && !a.completed).length ?? 0) +
+    (scheduleRequests?.requests.length ?? 0);
 
   return (
     <SidebarProvider>
@@ -61,7 +66,7 @@ export default async function DashboardLayout({
         isActingAsTestProfile={meResult.isActingAsTestProfile ?? false}
         activeTestProfileId={meResult.activeTestProfileId ?? null}
         testProfiles={testProfiles}
-        openAssignmentCount={openAssignmentCount}
+        openItemCount={openItemCount}
       />
       {/* min-w-0 lets wide content (e.g. the directory table) scroll inside its own box instead of widening the page. */}
       <SidebarInset className="min-w-0">

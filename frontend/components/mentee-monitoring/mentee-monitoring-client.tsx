@@ -7,6 +7,7 @@ import { Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { PageHeader } from "@/components/layout/page-header"
+import { ScheduleCard } from "@/components/schedule/schedule-card"
 import {
   Select,
   SelectContent,
@@ -300,6 +301,8 @@ export function MenteeMonitoringClient({
           </div>
         </>
       )}
+
+      <ScheduleCard key={review.mentee.uid} scholarId={review.mentee.uid} />
     </div>
   )
 }

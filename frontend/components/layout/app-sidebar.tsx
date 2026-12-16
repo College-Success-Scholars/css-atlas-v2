@@ -46,8 +46,8 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   activeTestProfileId?: string | null;
   testProfiles?: readonly DevTestProfile[];
   userRole?: UserRole
-  /** Open assignments for the signed-in team leader, shown on the Personal link. */
-  openAssignmentCount?: number
+  /** Open assignments, plus pending schedule requests for approvers, shown on the Personal link. */
+  openItemCount?: number
 }
 
 export function AppSidebar({
@@ -56,7 +56,7 @@ export function AppSidebar({
   isActingAsTestProfile = false,
   activeTestProfileId = null,
   testProfiles = [],
-  openAssignmentCount = 0,
+  openItemCount = 0,
   ...props
 }: AppSidebarProps) {
   const roleFields = profile as { app_role?: string | null; program_role?: string | null };
@@ -70,7 +70,7 @@ export function AppSidebar({
   const userRole = resolveUserRole(roleFields);
   const showMemo = canAccessWeeklyMemo(roleFields);
   const showMentees = canAccessMenteeMonitoring(profile);
-  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, openAssignmentCount)
+  const roleNavMain = getRoleBasedNav(userRole, showMemo, showMentees, openItemCount)
   const roleNavTeams = getRoleBasedTeams(userRole)
   const roleNavAdditional = getRoleBasedAdditionalNav(userRole, isDeveloper)
 

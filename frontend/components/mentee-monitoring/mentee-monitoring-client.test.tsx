@@ -16,6 +16,11 @@ vi.mock("@/lib/client/api-client", () => ({
   callEndpoint: mocks.callEndpoint,
 }))
 
+// The schedule card loads its own data; its behavior is tested with it.
+vi.mock("@/components/schedule/schedule-card", () => ({
+  ScheduleCard: ({ scholarId }: { scholarId: string }) => <div data-testid="schedule-card" data-scholar={scholarId} />,
+}))
+
 // Behavior tests do not need Next's PostCSS pipeline or generated CSS-module names.
 vi.mock("./mentee-review.module.css", () => ({
   default: { details: "details", requirements: "requirements", grades: "grades" },
@@ -179,6 +184,14 @@ describe("MenteeMonitoringClient", () => {
     expect(screen.getByText("Week 2 check-in form")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Fill MCF" })).toBeTruthy()
     expect(screen.queryByLabelText("Switch mentee")).toBeNull()
+  })
+
+  it("shows the schedule card for the scholar on screen, on the mentee page and the directory page", () => {
+    const { rerender } = render(<MenteeMonitoringClient {...makeProps()} />)
+    expect(screen.getByTestId("schedule-card").getAttribute("data-scholar")).toBe(UID)
+
+    rerender(<MenteeMonitoringClient {...makeProps({ detailPath: `/dashboard/directory/${UID}` })} />)
+    expect(screen.getByTestId("schedule-card").getAttribute("data-scholar")).toBe(UID)
   })
 
   it("shows the mentee switcher when more than one mentee is assigned", () => {

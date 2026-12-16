@@ -44,6 +44,8 @@ export interface PersonalClientProps {
   currentCampusWeek: number | null
   /** Rendered under the greeting, above the weekly forms (the Assignments section). */
   assignments?: ReactNode
+  /** Pending schedule change requests; only approvers get this. */
+  scheduleRequests?: ReactNode
   /** False hides the weekly forms and history (an assignment manager with no form submissions). */
   showFormTracking?: boolean
 }
