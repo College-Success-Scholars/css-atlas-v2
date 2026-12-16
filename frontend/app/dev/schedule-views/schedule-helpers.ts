@@ -22,7 +22,7 @@ export function requiredMinutesForKind(
  * Server already returns hour-eligible enrolled scholars; this narrows by kind.
  */
 export function filterScholarsForKind(
-  scholars: BoardScholar[],
+  scholars: ReadonlyArray<BoardScholar>,
   kind: SessionKind,
 ): BoardScholar[] {
   return scholars.filter(
@@ -118,7 +118,7 @@ function toDayBlock(
 
 /** Expand standing templates onto one calendar day for the selected kind. */
 export function expandDayShifts(
-  scholars: BoardScholar[],
+  scholars: ReadonlyArray<BoardScholar>,
   dateKey: string,
   kind: SessionKind,
 ): DayShiftBlock[] {
@@ -131,7 +131,7 @@ export function expandDayShifts(
  * Scholars with no shifts that day sink to the bottom (still name-sorted).
  */
 export function sortScholarsByEarliestShift(
-  scholars: BoardScholar[],
+  scholars: ReadonlyArray<BoardScholar>,
   blocks: DayShiftBlock[],
 ): BoardScholar[] {
   const earliest = new Map<string, number>();
