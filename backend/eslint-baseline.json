@@ -14,8 +14,7 @@
   ],
   "atlas/no-double-cast": [
     "src/domains/notifications/recipient-resolver.ts",
-    "src/services/mentee-meeting-preference.service.ts",
-    "src/services/schedule-board.service.ts"
+    "src/services/mentee-meeting-preference.service.ts"
   ],
   "atlas/no-process-env": [
     "src/app.ts",

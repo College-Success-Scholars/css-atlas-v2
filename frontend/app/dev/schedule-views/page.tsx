@@ -8,7 +8,7 @@ import { ScheduleViewsClient } from "./schedule-views-client";
 export const metadata = {
   title: "FD/SS Schedule Views | Dev Tools",
   description:
-    "Weekly and daily Front Desk / Study Session schedule boards from live roster and shift assignments (read-only).",
+    "Weekly and daily Front Desk / Study Session schedule boards from live roster and the shifts in effect today (read-only).",
 };
 
 export const dynamic = "force-dynamic";
@@ -45,9 +45,9 @@ export default async function DevScheduleViewsPage({ searchParams }: PageProps) 
         <p className="text-muted-foreground mt-1">
           Weekly people×days and daily timeline boards for Front Desk / Study
           Session shifts. Eligible freshmen and sophomores only (required minutes
-          &gt; 0). Live roster + standing assignments from{" "}
-          <code className="text-xs">scholar_shift_assignments</code>. Boards are
-          read-only; Publish / add are stubbed for later.
+          &gt; 0). Live roster + the standing shifts in effect today, from{" "}
+          <code className="text-xs">schedule_changes</code>. Boards are
+          read-only; request a change from the scholar&apos;s Schedule card.
         </p>
       </div>
 

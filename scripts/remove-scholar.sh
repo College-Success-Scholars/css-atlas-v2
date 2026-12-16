@@ -36,7 +36,7 @@ confirmation removes:
   2. notification_log rows for their profile (so the profile delete can succeed)
   3. the profiles row (cascades mentor_mentee rows where they are the mentor)
   4. the auth user
-  5. the user_roster row (cascades scholar_shift_assignments)
+  5. the user_roster row (cascades schedule_changes)
 
 Form logs, front-desk logs, study-session logs, excuses, and weekly stats stay.
 

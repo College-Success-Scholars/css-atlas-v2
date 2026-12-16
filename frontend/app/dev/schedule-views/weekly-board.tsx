@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
@@ -11,11 +10,10 @@ import {
   shiftsForScholarOnDate,
   weeklyScheduledHours,
 } from "./schedule-helpers";
-import { ScholarRowMenu } from "./scholar-row-menu";
+import { ScholarHistoryButton } from "./scholar-history-button";
 import type {
   BoardScholar,
   DayShiftBlock,
-  ScheduleBoardActions,
   SessionKind,
 } from "./types";
 
@@ -24,8 +22,6 @@ type WeeklyBoardProps = {
   weekDates: string[];
   kind: SessionKind;
   onViewHistory?: (scholar: BoardScholar) => void;
-  onManageShifts?: (scholar: BoardScholar) => void;
-  actions?: ScheduleBoardActions;
 };
 
 function ShiftCard({ block }: { block: DayShiftBlock }) {
@@ -53,11 +49,7 @@ export function WeeklyBoard({
   weekDates,
   kind,
   onViewHistory,
-  onManageShifts,
-  actions,
 }: WeeklyBoardProps) {
-  const canAdd = Boolean(actions?.onAddShift);
-  const showTools = Boolean(onViewHistory || onManageShifts);
 
   return (
     <div className="overflow-x-auto rounded-lg border bg-background">
@@ -117,11 +109,8 @@ export function WeeklyBoard({
                           </span>
                         </div>
                       </div>
-                      {showTools ? (
-                        <ScholarRowMenu
-                          onViewHistory={() => onViewHistory?.(scholar)}
-                          onManageShifts={() => onManageShifts?.(scholar)}
-                        />
+                      {onViewHistory ? (
+                        <ScholarHistoryButton onClick={() => onViewHistory(scholar)} />
                       ) : null}
                     </div>
                   </td>
@@ -129,28 +118,10 @@ export function WeeklyBoard({
                     const blocks = shiftsForScholarOnDate(scholar, dateKey, kind);
                     return (
                       <td key={dateKey} className="relative px-1.5 py-1.5">
-                        <div className="group/cell relative min-h-16 space-y-1">
+                        <div className="relative min-h-16 space-y-1">
                           {blocks.map((block) => (
                             <ShiftCard key={`${block.id}:${block.date}`} block={block} />
                           ))}
-                          {blocks.length === 0 && canAdd ? (
-                            <button
-                              type="button"
-                              title="Add shift"
-                              onClick={() =>
-                                actions?.onAddShift?.({
-                                  scholarUid: scholar.uid,
-                                  date: dateKey,
-                                  kind,
-                                })
-                              }
-                              className="flex h-16 w-full items-center justify-center rounded-md opacity-0 transition-opacity group-hover/cell:opacity-100"
-                            >
-                              <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-                                <Plus className="size-4" />
-                              </span>
-                            </button>
-                          ) : null}
                         </div>
                       </td>
                     );

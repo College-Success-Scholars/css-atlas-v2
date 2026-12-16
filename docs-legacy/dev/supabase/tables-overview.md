@@ -56,7 +56,7 @@ Writer is implied by category: Form intake = Google Forms; Identity / Attendance
 | [`user_roster`](#user_roster) | Identity & roster | Critical | Critical | Roster source of truth |
 | [`mentor_mentee`](#mentor_mentee) | Identity & roster | Critical | High | Mentor ↔ mentee map |
 | [`scholar_week_excuses`](#scholar_week_excuses) | Attendance ops | High | High | TL excuses in attendance math |
-| [`scholar_shift_assignments`](#scholar_shift_assignments) | Attendance ops | High | High | Shift compliance + Slack detectors |
+| [`schedule_changes`](#schedule_changes) | Attendance ops | High | High | Shift compliance + Slack detectors; scholar schedule history |
 | [`daily_scholar_activity`](#daily_scholar_activity) | Attendance ops | Low | High | Trigger rollup; not Memo path |
 | [`semesters`](#semesters) | Semester config | Medium | Low | DB semester scope |
 | [`semester_breaks`](#semester_breaks) | Semester config | Medium | Low | Break-day skips for detectors |
@@ -291,20 +291,21 @@ App- or trigger-maintained attendance math — not the raw Google Form tickets (
 | `kind` / `week_start` / `week_num` | Low | Duty kind + week keys |
 | `updated_at` | Low | Metadata |
 
-### `scholar_shift_assignments`
+### `schedule_changes`
 
 | | |
 |--|--|
-| **Importance** | High — standing weekly FD/SS schedule for no-show / compliance. |
+| **Importance** | High: the standing weekly FD/SS schedule, as a history of changes, for no-show / compliance. |
 | **Table secrecy** | High |
-| **How Atlas uses it** | Compliance APIs and Slack missed-session detectors; updated via ops scripts, not an in-app editor. |
+| **How Atlas uses it** | Compliance APIs and Slack missed-session detectors read the schedule in effect on each date. Team leaders request changes and approvers decide in the app (`schedule_change_slots` holds the slots). The old `scholar_shift_assignments` table is frozen as `scholar_shift_assignments_legacy`. |
 
 | Column | Secrecy | Why |
 |--------|---------|-----|
 | `scholar_id` | High | Whose schedule |
-| `day_of_week` / `start_time` / `end_time` / `week_minute_range` | Medium | When they are expected in room |
-| `session_kind` / `semester_id` / `is_active` | Low | Classification |
-| `id` / `created_at` | Low | Row metadata |
+| `reason` / `decision_note` | High | Free text about a person |
+| `requested_by` / `decided_by` | Medium | Who asked and who decided |
+| `start_week` / `end_week` / `start_date` / `end_date` / `kinds` | Low | Which weeks and which shift kinds |
+| `status` / `direct` / `semester_id` / `requested_at` / `decided_at` | Low | Lifecycle |
 
 ### `daily_scholar_activity`
 

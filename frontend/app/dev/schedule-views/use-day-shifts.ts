@@ -22,7 +22,7 @@ export type DayShiftsState = {
  * Expands standing shifts for the current scholar draft (clears on roster change).
  */
 export function useDayShifts(
-  scholars: BoardScholar[],
+  scholars: ReadonlyArray<BoardScholar>,
   kind: SessionKind,
   selectedDate: string,
 ): DayShiftsState {

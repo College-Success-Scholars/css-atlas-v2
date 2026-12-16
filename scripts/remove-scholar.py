@@ -11,7 +11,7 @@ Delete order is fixed by foreign keys:
   2. notification_log for the profile (no ON DELETE; blocks the profile delete)
   3. profiles where student_id = uid (cascades mentor_mentee where they are mentor)
   4. auth user (profiles.id is auth.users.id; migrations do not cascade that)
-  5. user_roster (cascades scholar_shift_assignments)
+  5. user_roster (cascades schedule_changes)
 
 Form logs, front-desk / study-session logs, excuses, and weekly stats stay.
 Does not write PII or credentials to disk. Service role key must come from the
@@ -243,7 +243,7 @@ def print_card(
     mentee_links: list[dict[str, Any]],
     mentor_links: list[dict[str, Any]],
     notification_count: int,
-    shift_count: int,
+    schedule_change_count: int,
 ) -> None:
     role = str(roster.get("program_role") or "").strip().lower()
     if role != "scholar":
@@ -291,7 +291,7 @@ def print_card(
 
     print("also removed")
     print(f"  notification_log:          {notification_count}")
-    print(f"  scholar_shift_assignments: {shift_count} (cascade with the roster row)")
+    print(f"  schedule_changes:          {schedule_change_count} (cascade with the roster row)")
     print()
     print(
         "left in place: form logs, front-desk logs, study-session logs, "
@@ -427,11 +427,11 @@ def main() -> None:
                 [("recipient_id", f"eq.{profile_id}")],
             )
         )
-    shift_count = len(
+    schedule_change_count = len(
         fetch_all(
             base_url,
             service_role,
-            "scholar_shift_assignments",
+            "schedule_changes",
             "id",
             [("scholar_id", f"eq.{uid}")],
         )
@@ -443,7 +443,7 @@ def main() -> None:
         mentee_links,
         mentor_links,
         notification_count,
-        shift_count,
+        schedule_change_count,
     )
 
     if args.dry_run:

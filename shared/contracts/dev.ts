@@ -189,37 +189,12 @@ export type ScheduleBoardScholar = typeof scheduleBoardScholar.Type;
 export const scheduleBoard = Schema.Struct({ scholars: Schema.Array(scheduleBoardScholar) });
 export type ScheduleBoard = typeof scheduleBoard.Type;
 
-/** One standing shift to save. Clock times are HH:MM; the service checks them. */
-export const standingShiftInput = Schema.Struct({
-  kind: shiftKind,
-  dayOfWeek: Schema.Number,
-  startTime: Schema.String,
-  endTime: Schema.String,
-});
-export type StandingShiftInput = typeof standingShiftInput.Type;
-
-export const replaceShiftsResult = Schema.Struct({
-  uid: Schema.String,
-  shifts: Schema.Array(scheduleBoardShift),
-});
-export type ReplaceShiftsResult = typeof replaceShiftsResult.Type;
-
 /** Hour-eligible scholars with their standing front desk and study session shifts. */
 export const getScheduleBoard = endpoint({
   method: "GET",
   path: "/api/dev/schedule-board",
   access: "developer",
   output: scheduleBoard,
-});
-
-/** Replace a scholar's standing shifts for the active semester. An empty list clears them. */
-export const replaceShifts = endpoint({
-  method: "PUT",
-  path: "/api/dev/schedule-board/:uid",
-  access: "developer",
-  params: Schema.Struct({ uid: scholarId }),
-  body: Schema.Struct({ shifts: Schema.Array(standingShiftInput) }),
-  output: replaceShiftsResult,
 });
 
 // ---------------------------------------------------------------------------
