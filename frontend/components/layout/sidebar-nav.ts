@@ -7,7 +7,7 @@ export function getRoleBasedNav(
   role: UserRole,
   showMemo: boolean,
   showMentees: boolean,
-  openAssignmentCount = 0,
+  openItemCount = 0,
 ): SidebarNavItem[] {
   switch (role) {
     case "default":
@@ -29,7 +29,7 @@ export function getRoleBasedNav(
           title: "Personal",
           url: "/dashboard/personal",
           icon: ClipboardCheck,
-          ...(openAssignmentCount > 0 ? { badge: openAssignmentCount } : {}),
+          ...(openItemCount > 0 ? { badge: openItemCount } : {}),
         },
         { title: "Opportunities", url: "/dashboard/opportunities", icon: Briefcase },
         ...(showMentees ? [{ title: "Mentees", url: "/dashboard/mentee", icon: Handshake }] : []),
