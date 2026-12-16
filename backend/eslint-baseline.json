@@ -13,12 +13,9 @@
     "src/services/weekly-memo-report.service.ts"
   ],
   "atlas/no-double-cast": [
-    "src/domains/notifications/detectors/detector-data.ts",
     "src/domains/notifications/recipient-resolver.ts",
     "src/services/mentee-meeting-preference.service.ts",
-    "src/services/mentee-review-attendance.adapter.ts",
-    "src/services/schedule-board.service.ts",
-    "src/services/session-log.service.ts"
+    "src/services/schedule-board.service.ts"
   ],
   "atlas/no-process-env": [
     "src/app.ts",

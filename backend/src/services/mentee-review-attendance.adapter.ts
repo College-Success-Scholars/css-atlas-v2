@@ -26,6 +26,8 @@
  */
 import { getSupabaseClient } from "../supabase/client.js";
 import { fetchScholarWeekExcuses } from "./attendance-week.service.js";
+import { fetchScheduledShifts } from "./schedule.service.js";
+import { isEffectiveOn } from "./shift-occurrence.service.js";
 import {
   addEasternCalendarDays,
   getEasternDateParts,
@@ -101,14 +103,6 @@ export function excusesForWeek(
   return result;
 }
 
-interface UntypedQuery extends PromiseLike<{ data: unknown; error: unknown }> {
-  eq: (column: string, value: unknown) => UntypedQuery;
-  in: (column: string, values: string[]) => UntypedQuery;
-}
-interface UntypedClient {
-  from: (table: string) => { select: (columns: string) => UntypedQuery };
-}
-
 const SHIFT_KINDS: ShiftSessionKind[] = ["front_desk", "study_session"];
 
 function easternDateKey(date: Date): string {
@@ -120,7 +114,7 @@ function shortTime(value: string): string {
   return value.trim().slice(0, 5);
 }
 
-/** Expand active assignments into dated occurrences within [semesterStart, semesterEnd]. */
+/** Expand scheduled shifts into dated occurrences within [semesterStart, semesterEnd], each only on dates inside its own range. */
 export function expandShiftOccurrences(params: {
   scholarUid: string;
   semesterId: string | null;
@@ -137,7 +131,6 @@ export function expandShiftOccurrences(params: {
   // DB semester_id is integer; calendar id is String(semester.id). Compare as text.
   const applicable = assignments.filter(
     (a) =>
-      a.is_active &&
       a.scholar_id === scholarUid &&
       (semesterId == null || String(a.semester_id) === String(semesterId)) &&
       SHIFT_KINDS.includes(a.session_kind as ShiftSessionKind)
@@ -148,6 +141,7 @@ export function expandShiftOccurrences(params: {
     for (let date = start; date.getTime() <= endMs; date = addEasternCalendarDays(date, 1)) {
       if (getEasternDayOfWeek(date) !== assignment.day_of_week) continue;
       const dateKey = easternDateKey(date);
+      if (!isEffectiveOn(assignment, dateKey)) continue;
       shifts.push({
         // Distinct per occurrence so multiple same-kind shifts on one date are preserved.
         sourceId: `${assignment.id ?? `${assignment.session_kind}:${assignment.day_of_week}`}:${dateKey}`,
@@ -257,27 +251,6 @@ export function buildAttendanceEvidence(params: {
   };
 }
 
-async function fetchAssignmentsForScholar(
-  scholarUid: string,
-  semesterId: string | null
-): Promise<ScholarShiftAssignment[]> {
-  // The generated database types predate this live table.
-  const supabase = getSupabaseClient() as unknown as UntypedClient;
-  let query = supabase
-    .from("scholar_shift_assignments")
-    .select("id, scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .eq("scholar_id", scholarUid)
-    .eq("is_active", true);
-  if (semesterId != null) {
-    // Column is integer; coerce so "1" from the calendar still matches.
-    const numericId = Number(semesterId);
-    query = query.eq("semester_id", Number.isFinite(numericId) ? numericId : semesterId);
-  }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as ScholarShiftAssignment[];
-}
-
 /** Bounded semester-wide reads for one scholar, mapped to evaluator evidence. */
 export async function fetchMenteeAttendanceEvidence(params: {
   scholarUid: string;
@@ -291,12 +264,15 @@ export async function fetchMenteeAttendanceEvidence(params: {
   const logEnd = semesterEnd ? new Date(addEasternCalendarDays(semesterEnd, 1).getTime() - 1) : null;
   const noRows = Promise.resolve([]);
   const [assignments, frontDeskRows, studyRows, excuseRows]: [
-    Awaited<ReturnType<typeof fetchAssignmentsForScholar>>,
+    ScholarShiftAssignment[],
     SessionLogRow[],
     SessionLogRow[],
     ScholarWeekExcuseRow[],
   ] = await Promise.all([
-    fetchAssignmentsForScholar(scholarUid, semesterId),
+    fetchScheduledShifts(getSupabaseClient(), {
+      scholarIds: [scholarUid],
+      ...(semesterId != null && Number.isFinite(Number(semesterId)) ? { semesterId: Number(semesterId) } : {}),
+    }),
     semesterStart && logEnd
       ? fetchFrontDeskLogs({ scholarUids: [scholarUid], startDate: semesterStart, endDate: logEnd })
       : noRows,

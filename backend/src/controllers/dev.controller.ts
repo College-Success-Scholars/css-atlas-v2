@@ -57,7 +57,7 @@ export const devEndpoints = [
 
   implement(contract.getFreshmanGrades, () => getFreshmanGradesReport()),
 
-  implement(contract.getScheduleBoard, () => getScheduleBoard()),
+  implement(contract.getScheduleBoard, (_input, caller) => getScheduleBoard(caller.asOf)),
 
   implement(contract.replaceShifts, ({ params, body }) => replaceScholarStandingShifts(params.uid, body.shifts)),
 

@@ -49,7 +49,8 @@ function assignment(overrides: Partial<ScholarShiftAssignment> = {}): ScholarShi
     day_of_week: 1,
     start_time: "10:00:00",
     end_time: "11:00:00",
-    is_active: true,
+    effective_from: "2026-08-31",
+    effective_to: null,
     ...overrides,
   };
 }
@@ -111,7 +112,24 @@ describe("expandShiftOccurrences", () => {
     expect(shifts.every((s) => s.startTime === "10:00" && s.endTime === "11:00")).toBe(true);
   });
 
-  it("excludes inactive and other-semester assignments", () => {
+  it("counts a shift only on dates inside its own range", () => {
+    const shifts = expandShiftOccurrences({
+      scholarUid: "1001",
+      semesterId: "1",
+      semesterStart: WEEK_1.startDate,
+      semesterEnd: WEEK_2.endDate,
+      assignments: [
+        assignment({ id: "starts-week-2", effective_from: localDay(WEEK_2.startDate) }),
+        assignment({ id: "ends-week-1", effective_to: localDay(WEEK_1.endDate) }),
+      ],
+    });
+    expect(shifts.map((s) => [s.sourceId.split(":")[0], s.date])).toEqual([
+      ["starts-week-2", localDay(WEEK_2.startDate)],
+      ["ends-week-1", localDay(WEEK_1.startDate)],
+    ]);
+  });
+
+  it("excludes other-semester assignments", () => {
     const shifts = expandShiftOccurrences({
       scholarUid: "1001",
       semesterId: "1",
@@ -119,7 +137,6 @@ describe("expandShiftOccurrences", () => {
       semesterEnd: WEEK_1.endDate,
       assignments: [
         assignment({ id: "active", semester_id: "1" }),
-        assignment({ id: "inactive", is_active: false }),
         assignment({ id: "other-semester", semester_id: "9" }),
       ],
     });
