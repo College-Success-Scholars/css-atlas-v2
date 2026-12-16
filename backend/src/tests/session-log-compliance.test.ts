@@ -32,7 +32,8 @@ function assignment(kind: "front_desk" | "study_session"): ScholarShiftAssignmen
     day_of_week: 1,
     start_time: "09:00:00",
     end_time: "10:00:00",
-    is_active: true,
+    effective_from: "2025-08-25",
+    effective_to: null,
   };
 }
 
@@ -86,6 +87,26 @@ describe("buildShiftComplianceForScholars", () => {
       scheduledStart: "2025-09-08T13:00:00.000Z",
       scheduledEnd: "2025-09-08T14:00:00.000Z",
     });
+  });
+
+  it("does not schedule a shift on dates outside its range", () => {
+    for (const outside of [
+      { effective_from: "2025-09-09", effective_to: null },
+      { effective_from: "2025-08-25", effective_to: "2025-09-07" },
+    ]) {
+      const result = buildShiftComplianceForScholars(["S1"], [{ ...assignment("front_desk"), ...outside }], [], [], range);
+      expect(result.get("S1")!.fdCompliance).toEqual({ insideMinutes: 0, outsideMinutes: 0, noShowCount: 0, dates: [] });
+    }
+  });
+
+  it("schedules a shift on the first and last date of its range", () => {
+    for (const edge of [
+      { effective_from: "2025-09-08", effective_to: null },
+      { effective_from: "2025-08-25", effective_to: "2025-09-08" },
+    ]) {
+      const result = buildShiftComplianceForScholars(["S1"], [{ ...assignment("front_desk"), ...edge }], [], [], range);
+      expect(result.get("S1")!.fdCompliance.noShowCount).toBe(1);
+    }
   });
 
   it("counts a session wholly within the 15-minute grace window as inside", () => {
@@ -148,8 +169,14 @@ describe("getShiftComplianceForScholars", () => {
     vi.clearAllMocks();
   });
 
-  it("reads the week's assignments and logs once, then keeps the requested scholars", async () => {
-    const assignmentEq = vi.fn().mockResolvedValue({ data: [], error: null });
+  it("reads the approved schedule changes and logs once, then keeps the requested scholars", async () => {
+    const scheduleQuery = {
+      eq: vi.fn(),
+      in: vi.fn(),
+      then: (resolve: (value: unknown) => void) => resolve({ data: [], error: null }),
+    };
+    scheduleQuery.eq.mockReturnValue(scheduleQuery);
+    scheduleQuery.in.mockReturnValue(scheduleQuery);
     const frontDeskQuery = {
       data: [],
       error: null,
@@ -175,8 +202,8 @@ describe("getShiftComplianceForScholars", () => {
     studySessionQuery.lte.mockReturnValue(studySessionQuery);
     studySessionQuery.in.mockReturnValue(studySessionQuery);
     const from = vi.fn((table: string) => {
-      if (table === "scholar_shift_assignments") {
-        return { select: vi.fn().mockReturnValue({ eq: assignmentEq }) };
+      if (table === "schedule_changes") {
+        return { select: vi.fn().mockReturnValue(scheduleQuery) };
       }
       if (table === "front_desk_logs") {
         return { select: vi.fn().mockReturnValue(frontDeskQuery) };
@@ -196,11 +223,12 @@ describe("getShiftComplianceForScholars", () => {
     );
 
     expect(from).toHaveBeenCalledTimes(3);
-    expect(from.mock.calls.map(([table]) => table)).toEqual([
-      "scholar_shift_assignments",
+    expect(from.mock.calls.map(([table]) => table).sort()).toEqual([
       "front_desk_logs",
+      "schedule_changes",
       "study_session_logs",
     ]);
-    expect(assignmentEq).toHaveBeenCalledWith("is_active", true);
+    expect(scheduleQuery.eq).toHaveBeenCalledWith("status", "approved");
+    expect(scheduleQuery.in).toHaveBeenCalledWith("scholar_id", ["S1", "S2"]);
   });
 });

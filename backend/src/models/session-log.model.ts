@@ -104,7 +104,10 @@ export interface ScholarShiftAssignment {
   day_of_week: number;
   start_time: string;
   end_time: string;
-  is_active: boolean;
+  /** First Eastern date (YYYY-MM-DD) this slot is scheduled, inclusive. */
+  effective_from: string;
+  /** Last Eastern date it is scheduled, inclusive; null means open-ended. */
+  effective_to: string | null;
 }
 
 export interface ShiftComplianceDateRange {

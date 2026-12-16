@@ -1,5 +1,7 @@
 import { addEasternCalendarDays, getEasternDayOfWeek, getEasternDateParts, getStartOfDayEastern } from "../../../services/time.service.js";
-import { getSupabaseServiceRoleClient } from "../../../supabase/client.js";
+import { getSupabaseServiceRoleClient, getTypedServiceRoleClient } from "../../../supabase/client.js";
+import { fetchScheduledShifts } from "../../../services/schedule.service.js";
+import { isEffectiveOn } from "../../../services/shift-occurrence.service.js";
 import type { ScholarShiftAssignment, SessionLogRow } from "../../../models/session-log.model.js";
 
 export function easternDateKey(date: Date): string {
@@ -25,14 +27,9 @@ export async function fetchAssignmentsForDate(date: Date): Promise<ScholarShiftA
     .eq("semester_id", semester.id).lte("start_date", dateKey).gte("end_date", dateKey).limit(1);
   if (breakError) throw breakError;
   if ((breaks?.length ?? 0) > 0) return [];
-  const { data, error } = await supabase
-    .from("scholar_shift_assignments")
-    .select("id, scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .eq("is_active", true)
-    .eq("semester_id", semester.id)
-    .eq("day_of_week", getEasternDayOfWeek(date));
-  if (error) throw error;
-  return (data ?? []) as unknown as ScholarShiftAssignment[];
+  const dayOfWeek = getEasternDayOfWeek(date);
+  const shifts = await fetchScheduledShifts(getTypedServiceRoleClient(), { semesterId: semester.id });
+  return shifts.filter((row) => row.day_of_week === dayOfWeek && isEffectiveOn(row, dateKey));
 }
 
 export function parseNonNegativeInt(raw: string | undefined, fallback: number): number {
