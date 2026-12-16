@@ -90,6 +90,15 @@ export function isDeveloperProfile(profile: { app_role?: string | null } | null 
   return profile?.app_role === "developer";
 }
 
+/**
+ * Who may approve or reject scholar schedule changes and edit schedules
+ * directly. Today that is developer profiles, which includes the program
+ * administrators. Widen it here, and nowhere else.
+ */
+export function canApproveScheduleChanges(profile: { app_role?: string | null } | null | undefined): boolean {
+  return isDeveloperProfile(profile);
+}
+
 /** Row shape from public.dev_test_profiles (subset used for overlay). */
 export type DevTestProfileRow = DevTestProfile;
 
