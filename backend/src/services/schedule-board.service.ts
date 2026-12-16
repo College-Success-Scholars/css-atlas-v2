@@ -2,8 +2,9 @@
  * @file schedule-board.service.ts
  * @module backend/services
  *
- * Schedule board for /dev/schedule-views: eligible scholars + standing shifts,
- * plus developer replace of one scholar's active FD/SS assignments.
+ * Schedule board for /dev/schedule-views: eligible scholars + the standing
+ * shifts in effect this week, plus developer replace of one scholar's FD/SS
+ * assignments (removed in the commit that retires the old writers).
  */
 import type {
   ReplaceShiftsResult,
@@ -12,40 +13,18 @@ import type {
   ScheduleBoardShift,
   StandingShiftInput,
 } from "@css-atlas/shared/contracts/dev";
+import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 import { scholarYearLabel } from "@css-atlas/shared/time";
 import type { ShiftSessionKind, ScholarShiftAssignment } from "../models/session-log.model.js";
 import { getSupabaseClient } from "../supabase/client.js";
 import { ConflictError, ValidationError } from "../utils/domain-error.js";
+import { fetchScheduledShifts } from "./schedule.service.js";
 import { getActiveSemesterRow } from "./semester.service.js";
+import { isEffectiveOn } from "./shift-occurrence.service.js";
 import { fetchAllUsersForMemo, isEligibleScholar } from "./user.service.js";
 
 function shortTime(value: string): string {
   return value.trim().slice(0, 5);
-}
-
-async function fetchActiveAssignmentsForScholars(
-  scholarIds: string[],
-): Promise<ScholarShiftAssignment[]> {
-  if (scholarIds.length === 0) return [];
-  const supabase = getSupabaseClient() as unknown as {
-    from: (table: string) => {
-      select: (columns: string) => {
-        in: (column: string, values: string[]) => {
-          eq: (column: string, value: boolean) => Promise<{
-            data: unknown;
-            error: unknown;
-          }>;
-        };
-      };
-    };
-  };
-  const { data, error } = await supabase
-    .from("scholar_shift_assignments")
-    .select("id, scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .in("scholar_id", scholarIds)
-    .eq("is_active", true);
-  if (error) throw error;
-  return (data ?? []) as ScholarShiftAssignment[];
 }
 
 function toShiftDto(row: ScholarShiftAssignment): ScheduleBoardShift | null {
@@ -65,16 +44,23 @@ function toShiftDto(row: ScholarShiftAssignment): ScheduleBoardShift | null {
   };
 }
 
-/** Hour-eligible scholars with standing FD/SS assignments for the schedule board. */
-export async function getScheduleBoard(): Promise<ScheduleBoard> {
+/**
+ * Hour-eligible scholars with the FD/SS shifts in effect this week. Outside
+ * the semester (a break) it shows the nearest day inside it, so the board
+ * keeps the last schedule instead of going blank.
+ */
+export async function getScheduleBoard(asOf: Date): Promise<ScheduleBoard> {
   const users = await fetchAllUsersForMemo();
   const eligible = users.filter(isEligibleScholar);
   const uids = eligible.map((u) => u.uid);
-  const assignments = await fetchActiveAssignmentsForScholars(uids);
+  const semester = await getActiveSemesterRow();
+  const today = easternIsoDate(asOf);
+  const date = semester ? (today < semester.start_date ? semester.start_date : today > semester.end_date ? semester.end_date : today) : today;
+  const assignments = semester ? await fetchScheduledShifts(getSupabaseClient(), { scholarIds: uids, semesterId: semester.id }) : [];
 
   const shiftsByUid = new Map<string, ScheduleBoardShift[]>();
   for (const row of assignments) {
-    if (!row.is_active) continue;
+    if (!isEffectiveOn(row, date)) continue;
     const dto = toShiftDto(row);
     if (!dto) continue;
     const list = shiftsByUid.get(row.scholar_id) ?? [];

@@ -9,7 +9,8 @@ const assignment: ScholarShiftAssignment = {
   day_of_week: 1,
   start_time: "14:00",
   end_time: "15:00",
-  is_active: true,
+  effective_from: "2026-08-31",
+  effective_to: null,
 };
 
 const at = (time: string) => new Date(`2026-10-26T${time}:00-04:00`);
@@ -49,12 +50,11 @@ describe("findStudyNoShows", () => {
     }
   });
 
-  it("excludes inactive, other-day and front-desk shifts; deduplicates", () => {
+  it("excludes other-day and front-desk shifts; deduplicates", () => {
     expect(
       ids(
         findStudyNoShows(
           [
-            { ...assignment, is_active: false },
             { ...assignment, day_of_week: 2 },
             { ...assignment, session_kind: "front_desk" },
           ],
@@ -64,6 +64,18 @@ describe("findStudyNoShows", () => {
       ),
     ).toEqual([]);
     expect(ids(findStudyNoShows([assignment, assignment], [], at("14:20")))).toEqual([
+      assignment.scholar_id,
+    ]);
+  });
+
+  it("does not count a shift on a date outside its range", () => {
+    for (const outside of [
+      { effective_from: "2026-10-27", effective_to: null },
+      { effective_from: "2026-08-31", effective_to: "2026-10-25" },
+    ]) {
+      expect(ids(findStudyNoShows([{ ...assignment, ...outside }], [], at("14:20")))).toEqual([]);
+    }
+    expect(ids(findStudyNoShows([{ ...assignment, effective_from: "2026-10-26", effective_to: "2026-10-26" }], [], at("14:20")))).toEqual([
       assignment.scholar_id,
     ]);
   });
@@ -111,6 +123,15 @@ describe("findFrontDeskNoShows", () => {
     ).toEqual([]);
   });
 
+  it("does not count a shift on a date outside its range", () => {
+    for (const outside of [
+      { effective_from: "2026-10-27", effective_to: null },
+      { effective_from: "2026-08-31", effective_to: "2026-10-25" },
+    ]) {
+      expect(ids(findFrontDeskNoShows([{ ...frontDeskAssignment, ...outside }], [], at("14:20")))).toEqual([]);
+    }
+  });
+
   it("study or future entries cannot satisfy front desk attendance", () => {
     for (const row of [entry("14:00"), entry("14:30", "Front Desk"), entry("13:00", "Front Desk")]) {
       expect(ids(findFrontDeskNoShows([frontDeskAssignment], [row], at("14:20")))).toEqual([
@@ -119,14 +140,13 @@ describe("findFrontDeskNoShows", () => {
     }
   });
 
-  it("excludes other-day, inactive and study assignments; deduplicates", () => {
+  it("excludes other-day and study assignments; deduplicates", () => {
     expect(
       ids(
         findFrontDeskNoShows(
           [
             assignment,
             { ...frontDeskAssignment, day_of_week: 2 },
-            { ...frontDeskAssignment, is_active: false },
           ],
           [],
           at("14:20"),

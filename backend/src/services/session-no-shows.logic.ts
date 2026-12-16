@@ -3,7 +3,8 @@
  * @module backend/services
  *
  * Pure no-show detection for scheduled study / front-desk shifts.
- * Callers supply semester-valid assignments and today's logs.
+ * Callers supply the scheduled shifts and today's logs; a shift counts only
+ * on dates inside its own range.
  *
  * ## What belongs here
  * - Threshold / window checks against findShiftOccurrenceMatch
@@ -12,7 +13,8 @@
  * - Supabase queries or HTTP handling
  */
 import type { ScholarShiftAssignment, SessionLogRow, ShiftSessionKind } from "../models/session-log.model.js";
-import { findShiftOccurrenceMatch } from "./shift-occurrence.service.js";
+import { findShiftOccurrenceMatch, isEffectiveOn } from "./shift-occurrence.service.js";
+import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 import { getEasternDayOfWeek } from "./time.service.js";
 
 /** One missed shift occurrence for a scholar (before roster enrichment). */
@@ -41,7 +43,7 @@ function findMissedShifts(
   const seen = new Set<string>();
 
   for (const assignment of assignments) {
-    if (!assignment.is_active || assignment.session_kind !== kind) continue;
+    if (assignment.session_kind !== kind || !isEffectiveOn(assignment, easternIsoDate(now))) continue;
     if (assignment.day_of_week !== getEasternDayOfWeek(now)) continue;
 
     const match = findShiftOccurrenceMatch(assignment, now, relevantLogs);

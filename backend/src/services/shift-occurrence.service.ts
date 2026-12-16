@@ -46,6 +46,11 @@ export function easternTimestamp(date: Date, time: string): Date {
   return new Date(timestamp);
 }
 
+/** True when the slot is scheduled on `dateKey` (Eastern YYYY-MM-DD); a shift outside its range does not count. */
+export function isEffectiveOn(assignment: Pick<ScholarShiftAssignment, "effective_from" | "effective_to">, dateKey: string): boolean {
+  return assignment.effective_from <= dateKey && (assignment.effective_to === null || dateKey <= assignment.effective_to);
+}
+
 export function findShiftOccurrenceMatch(
   assignment: ScholarShiftAssignment,
   occurrenceDate: Date,

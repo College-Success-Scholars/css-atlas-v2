@@ -30,7 +30,8 @@ import {
 } from "./time.service.js";
 import { ValidationError } from "../utils/domain-error.js";
 import { fetchScholarNamesByUids } from "./user.service.js";
-import { easternTimestamp } from "./shift-occurrence.service.js";
+import { easternTimestamp, isEffectiveOn } from "./shift-occurrence.service.js";
+import { fetchScheduledShifts } from "./schedule.service.js";
 import {
   DEFAULT_SESSION_CONFIG,
   SESSION_TYPE_FRONT_DESK,
@@ -147,26 +148,6 @@ export async function fetchStudySessionLogs(options?: {
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []).map((row) => toSessionLogRowStudy(row as StudySessionLogRow));
-}
-
-async function fetchActiveShiftAssignments(): Promise<ScholarShiftAssignment[]> {
-  // The generated database types predate this live table.
-  const supabase = getSupabaseClient() as unknown as {
-    from: (table: string) => {
-      select: (columns: string) => {
-        eq: (column: string, value: boolean) => Promise<{
-          data: unknown;
-          error: unknown;
-        }>;
-      };
-    };
-  };
-  const { data, error } = await supabase
-    .from("scholar_shift_assignments")
-    .select("scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .eq("is_active", true);
-  if (error) throw error;
-  return (data ?? []) as ScholarShiftAssignment[];
 }
 
 // ---------------------------------------------------------------------------
@@ -499,7 +480,7 @@ export function buildShiftComplianceForScholars(
   for (const scholarId of requestedIds) result.set(scholarId, emptyScholarShiftCompliance());
 
   for (const assignment of assignments) {
-    if (!assignment.is_active || !requestedIds.has(assignment.scholar_id)) continue;
+    if (!requestedIds.has(assignment.scholar_id)) continue;
     for (
       let date = normalizedRange.startDate;
       date.getTime() <= normalizedRange.endDate.getTime();
@@ -507,6 +488,7 @@ export function buildShiftComplianceForScholars(
     ) {
       if (getEasternDayOfWeek(date) !== assignment.day_of_week) continue;
       const dateKey = easternDateKey(date);
+      if (!isEffectiveOn(assignment, dateKey)) continue;
       const scheduledStart = easternTimestamp(date, assignment.start_time).toISOString();
       const scheduledEnd = easternTimestamp(date, assignment.end_time).toISOString();
       const perDate: ShiftCompliancePerDate = {
@@ -589,7 +571,7 @@ export function buildShiftComplianceForScholars(
 }
 
 /**
- * Shift compliance for the scholars `scholarIds` resolves to. The week's reads
+ * Shift compliance for the scholars `scholarIds` resolves to. The log reads
  * do not depend on the scholar list, so they start before it is known.
  */
 export async function getShiftComplianceForScholars(
@@ -601,7 +583,7 @@ export async function getShiftComplianceForScholars(
   const logEndDate = new Date(endExclusive.getTime() - 1);
   const [ids, assignments, frontDeskRows, studySessionRows] = await Promise.all([
     scholarIds,
-    fetchActiveShiftAssignments(),
+    scholarIds.then((ids) => fetchScheduledShifts(getSupabaseClient(), { scholarIds: [...new Set(ids.filter(Boolean))] })),
     fetchFrontDeskLogs({ startDate: normalizedRange.startDate, endDate: logEndDate }),
     fetchStudySessionLogs({ startDate: normalizedRange.startDate, endDate: logEndDate }),
   ]);

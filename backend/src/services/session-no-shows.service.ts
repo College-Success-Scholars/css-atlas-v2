@@ -15,10 +15,10 @@
 import { getSupabaseClient } from "../supabase/client.js";
 import type {
   ScholarNoShow,
-  ScholarShiftAssignment,
   SessionLogRow,
   ShiftSessionKind,
 } from "../models/session-log.model.js";
+import { fetchScheduledShifts } from "./schedule.service.js";
 import { findFrontDeskNoShows, findStudyNoShows } from "./session-no-shows.logic.js";
 import { getEasternDateParts, getEasternDayOfWeek, getStartOfDayEastern } from "./time.service.js";
 
@@ -57,16 +57,9 @@ async function getSessionNoShows(kind: ShiftSessionKind, now: Date): Promise<Sch
   if (breakError) throw breakError;
   if ((breaks?.length ?? 0) > 0) return [];
 
-  const { data: assignmentRows, error: assignmentError } = await supabase
-    .from("scholar_shift_assignments")
-    .select("scholar_id, semester_id, session_kind, day_of_week, start_time, end_time, is_active")
-    .eq("is_active", true)
-    .eq("semester_id", semester.id)
-    .eq("session_kind", kind)
-    .eq("day_of_week", getEasternDayOfWeek(now));
-  if (assignmentError) throw assignmentError;
-
-  const assignments = (assignmentRows ?? []) as ScholarShiftAssignment[];
+  const assignments = (await fetchScheduledShifts(supabase, { semesterId: semester.id })).filter(
+    (row) => row.session_kind === kind && row.day_of_week === getEasternDayOfWeek(now),
+  );
   const ids = [...new Set(assignments.map((row) => row.scholar_id))];
   if (!ids.length) return [];
 
