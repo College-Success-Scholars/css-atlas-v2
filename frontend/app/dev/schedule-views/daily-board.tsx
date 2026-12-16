@@ -1,7 +1,6 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -11,11 +10,10 @@ import {
   sessionKindSurfaceClass,
   sortScholarsByEarliestShift,
 } from "./schedule-helpers";
-import { ScholarRowMenu } from "./scholar-row-menu";
+import { ScholarHistoryButton } from "./scholar-history-button";
 import type {
   BoardScholar,
   DayShiftBlock,
-  ScheduleBoardActions,
   SessionKind,
 } from "./types";
 import { WeekDayBar } from "./week-day-bar";
@@ -38,8 +36,6 @@ type DailyBoardProps = {
   selectedDate: string;
   onSelectDate: (date: string) => void;
   onViewHistory?: (scholar: BoardScholar) => void;
-  onManageShifts?: (scholar: BoardScholar) => void;
-  actions?: ScheduleBoardActions;
 };
 
 function hourLabel(hour: number): string {
@@ -80,14 +76,9 @@ export function DailyBoard({
   selectedDate,
   onSelectDate,
   onViewHistory,
-  onManageShifts,
-  actions,
 }: DailyBoardProps) {
   const byUid = blocksByScholar(blocks);
   const orderedScholars = sortScholarsByEarliestShift(scholars, blocks);
-  const canEdit = Boolean(actions?.onEditShift);
-  const canAdd = Boolean(actions?.onAddShift);
-  const showTools = Boolean(onViewHistory || onManageShifts);
 
   return (
     <div className="space-y-3">
@@ -155,15 +146,12 @@ export function DailyBoard({
                           ) : null}
                         </div>
                       </div>
-                      {showTools ? (
-                        <ScholarRowMenu
-                          onViewHistory={() => onViewHistory?.(scholar)}
-                          onManageShifts={() => onManageShifts?.(scholar)}
-                        />
+                      {onViewHistory ? (
+                        <ScholarHistoryButton onClick={() => onViewHistory(scholar)} />
                       ) : null}
                     </div>
                   </div>
-                  <div className="group/row relative min-h-14 border-l px-2 py-2">
+                  <div className="relative min-h-14 border-l px-2 py-2">
                     {rowBlocks.map((block) => {
                       const chip = (
                         <span className="truncate tabular-nums">
@@ -176,22 +164,10 @@ export function DailyBoard({
                       const className = cn(
                         "absolute top-1/2 z-10 flex h-8 -translate-y-1/2 items-center overflow-hidden rounded-md border px-2 text-[11px] font-medium shadow-xs",
                         sessionKindSurfaceClass(kind, block.durationHours),
-                        canEdit && "cursor-pointer hover:ring-2 hover:ring-primary/40",
                       );
                       const style = barStyle(block.startTime, block.endTime);
                       const title = `${block.startTime}–${block.endTime} (${formatDurationLabel(block.durationHours)})`;
-                      return canEdit ? (
-                        <button
-                          key={`${block.id}:${block.date}`}
-                          type="button"
-                          className={className}
-                          style={style}
-                          title={`${title} · Edit`}
-                          onClick={() => actions?.onEditShift?.(block)}
-                        >
-                          {chip}
-                        </button>
-                      ) : (
+                      return (
                         <div
                           key={`${block.id}:${block.date}`}
                           className={className}
@@ -202,24 +178,6 @@ export function DailyBoard({
                         </div>
                       );
                     })}
-                    {canAdd && rowBlocks.length === 0 ? (
-                      <button
-                        type="button"
-                        title="Add shift"
-                        onClick={() =>
-                          actions?.onAddShift?.({
-                            scholarUid: scholar.uid,
-                            date: selectedDate,
-                            kind,
-                          })
-                        }
-                        className="absolute inset-y-2 left-2 right-2 z-0 flex items-center justify-center rounded-md opacity-0 transition-opacity group-hover/row:opacity-100"
-                      >
-                        <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-                          <Plus className="size-4" />
-                        </span>
-                      </button>
-                    ) : null}
                   </div>
                 </div>
               );

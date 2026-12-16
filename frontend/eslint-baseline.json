@@ -12,7 +12,6 @@
     "app/dev/form-logs/page.tsx",
     "app/dev/profiles/[uid]/page.tsx",
     "app/dev/schedule-views/page.tsx",
-    "app/dev/schedule-views/schedule-views-client.tsx",
     "app/dev/session-logs/page.tsx",
     "app/dev/traffic/page.tsx",
     "app/traffic/_components/traffic-format.ts",
@@ -63,10 +62,7 @@
     "app/dashboard/tutoring/_components/reports-client.tsx",
     "app/dashboard/tutoring/_components/tutoring-session-dialog.tsx",
     "app/dev/page.tsx",
-    "app/dev/schedule-views/schedule-views-client.tsx",
     "app/dev/schedule-views/scholar-review-modal.tsx",
-    "app/dev/schedule-views/scholar-shifts-modal.tsx",
-    "app/dev/schedule-views/shift-edit-dialog.tsx",
     "app/dev/schedule-views/use-day-shifts.ts",
     "app/dev/session-logs/session-heat-map.tsx",
     "app/dev/traffic/traffic-heat-map.tsx",
@@ -80,14 +76,15 @@
     "components/layout/theme-toggle.tsx",
     "components/ui/sidebar.tsx"
   ],
+  "react-hooks/exhaustive-deps": [
+    "components/dashboard/widgets/directory-dashboard.tsx"
+  ],
   "react-hooks/purity": [
     "components/ui/sidebar.tsx"
   ],
   "react-hooks/set-state-in-effect": [
     "app/dashboard/room/_components/room-no-shows-section.tsx",
-    "app/dev/schedule-views/schedule-views-client.tsx",
     "app/dev/schedule-views/scholar-review-modal.tsx",
-    "app/dev/schedule-views/shift-edit-dialog.tsx",
     "app/dev/schedule-views/use-day-shifts.ts",
     "app/traffic/_components/traffic-check-in-form.tsx",
     "app/traffic/page.tsx",

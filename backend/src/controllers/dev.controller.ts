@@ -13,7 +13,7 @@ import { isDeveloperProfile } from "@css-atlas/shared/auth";
 import { implement } from "../http/endpoint.js";
 import { getTestProfileById, listTestProfiles } from "../services/dev-profile.service.js";
 import { getFreshmanGradesReport } from "../services/freshman-grades.service.js";
-import { getScheduleBoard, replaceScholarStandingShifts } from "../services/schedule-board.service.js";
+import { getScheduleBoard } from "../services/schedule-board.service.js";
 import { getRosterByUid, updateRosterByUid } from "../services/user.service.js";
 import { NotFoundError, ValidationError } from "../utils/domain-error.js";
 
@@ -58,8 +58,6 @@ export const devEndpoints = [
   implement(contract.getFreshmanGrades, () => getFreshmanGradesReport()),
 
   implement(contract.getScheduleBoard, (_input, caller) => getScheduleBoard(caller.asOf)),
-
-  implement(contract.replaceShifts, ({ params, body }) => replaceScholarStandingShifts(params.uid, body.shifts)),
 
   implement(contract.getRoster, async ({ params }) => {
     const roster = await getRosterByUid(params.uid);
