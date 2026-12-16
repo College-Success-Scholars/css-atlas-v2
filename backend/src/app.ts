@@ -44,6 +44,7 @@ import attendanceRoutes from "./routes/attendance.routes.js";
 import hoursBenchmarkRoutes from "./routes/hours-benchmark.routes.js";
 import metricsRoutes from "./routes/metrics.routes.js";
 import programDataRoutes from "./routes/program-data.routes.js";
+import scheduleRoutes from "./routes/schedule.routes.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { errorHandler } from "./http/error-handler.js";
 
@@ -82,6 +83,7 @@ app.use(attendanceRoutes); // contract-backed: paths come from @css-atlas/shared
 app.use(hoursBenchmarkRoutes);
 app.use(metricsRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/metrics
 app.use(programDataRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/program-data
+app.use(scheduleRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/schedules
 
 // Reports unhandled errors to Sentry, then hands them to our own JSON error handler.
 Sentry.setupExpressErrorHandler(app);
