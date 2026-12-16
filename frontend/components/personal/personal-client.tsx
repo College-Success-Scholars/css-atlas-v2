@@ -70,6 +70,7 @@ export function PersonalClient({
   mentees,
   currentCampusWeek,
   assignments,
+  scheduleRequests = null,
   showFormTracking = true,
 }: PersonalClientProps) {
   const dialogSessionRef = useRef(0)
@@ -124,6 +125,8 @@ export function PersonalClient({
           </>
         }
       />
+
+      {scheduleRequests}
 
       {assignments}
 

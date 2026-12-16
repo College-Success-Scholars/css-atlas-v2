@@ -70,7 +70,7 @@ export function NavMain({
                 </SidebarMenuButton>
                 {item.badge ? (
                   <SidebarMenuBadge className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground">
-                    <span className="sr-only">Open assignments: </span>
+                    <span className="sr-only">Open items: </span>
                     {item.badge}
                   </SidebarMenuBadge>
                 ) : null}
