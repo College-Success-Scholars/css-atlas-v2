@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAccessRequestedScholarId,
+  canApproveScheduleChanges,
   getEffectiveScholarId,
   hasRoleAtLeast,
   isUmdEmail,
@@ -191,5 +192,14 @@ describe("isValidUuid", () => {
   it("rejects invalid values", () => {
     expect(isValidUuid("not-a-uuid")).toBe(false);
     expect(isValidUuid("")).toBe(false);
+  });
+});
+
+describe("canApproveScheduleChanges", () => {
+  it("allows developer profiles only", () => {
+    expect(canApproveScheduleChanges({ app_role: "developer" })).toBe(true);
+    expect(canApproveScheduleChanges({ app_role: "team_leader" })).toBe(false);
+    expect(canApproveScheduleChanges({ app_role: null })).toBe(false);
+    expect(canApproveScheduleChanges(null)).toBe(false);
   });
 });
