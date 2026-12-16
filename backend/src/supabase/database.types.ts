@@ -816,7 +816,133 @@ export type Database = {
           },
         ]
       }
-      scholar_shift_assignments: {
+      schedule_change_slots: {
+        Row: {
+          change_id: string
+          day_of_week: number
+          end_time: string
+          id: string
+          session_kind: Database["public"]["Enums"]["session_kind"]
+          start_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_id: string
+          day_of_week: number
+          end_time: string
+          id?: string
+          session_kind: Database["public"]["Enums"]["session_kind"]
+          start_time: string
+        }
+        Update: {
+          change_id?: string
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          session_kind?: Database["public"]["Enums"]["session_kind"]
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_change_slots_change_id_fkey"
+            columns: ["change_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_changes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedule_changes: {
+        Row: {
+          base_version: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          direct: boolean
+          end_date: string | null
+          end_week: number | null
+          id: string
+          kinds: Database["public"]["Enums"]["session_kind"][]
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          scholar_id: string
+          semester_id: number
+          start_date: string
+          start_week: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_version?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          direct?: boolean
+          end_date?: string | null
+          end_week?: number | null
+          id?: string
+          kinds: Database["public"]["Enums"]["session_kind"][]
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          scholar_id: string
+          semester_id: number
+          start_date: string
+          start_week: number
+          status: string
+        }
+        Update: {
+          base_version?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          direct?: boolean
+          end_date?: string | null
+          end_week?: number | null
+          id?: string
+          kinds?: Database["public"]["Enums"]["session_kind"][]
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          scholar_id?: string
+          semester_id?: number
+          start_date?: string
+          start_week?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_changes_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_changes_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_changes_scholar_id_fkey"
+            columns: ["scholar_id"]
+            isOneToOne: false
+            referencedRelation: "user_roster"
+            referencedColumns: ["uid"]
+          },
+          {
+            foreignKeyName: "schedule_changes_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scholar_shift_assignments_legacy: {
         Row: {
           created_at: string
           day_of_week: number
@@ -1618,6 +1744,10 @@ export type Database = {
       get_weekly_memo: {
         Args: { p_semester_id: number; p_week_num: number }
         Returns: Json
+      }
+      insert_schedule_change: {
+        Args: { p_change: Json; p_slots: Json }
+        Returns: string
       }
       is_break_day: {
         Args: { p_date: string; p_semester_id: number }
