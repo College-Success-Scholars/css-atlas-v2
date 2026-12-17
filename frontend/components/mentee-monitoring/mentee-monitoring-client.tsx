@@ -302,7 +302,7 @@ export function MenteeMonitoringClient({
         </>
       )}
 
-      <ScheduleCard key={review.mentee.uid} scholarId={review.mentee.uid} />
+      <ScheduleCard key={`schedule-${review.mentee.uid}`} scholarId={review.mentee.uid} />
     </div>
   )
 }
