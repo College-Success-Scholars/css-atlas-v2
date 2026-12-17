@@ -99,7 +99,7 @@ function cellFor(row: RowId, label: string, week: WeekDescriptor, summary: WeekR
     return { text: "", tone: "neutral", disabled: false, description: `${label}: ${base}, unavailable` }
   }
 
-  const value = `${formatHours(hours.loggedMinutes)}${hours.excuseMinutes > 0 ? "*" : ""}${hours.noShowCount > 0 ? " •" : ""}`
+  const value = formatHours(hours.loggedMinutes)
   // Always show the band, including the current week. The separate "In
   // progress" label already communicates that the current week can still move;
   // a blank pending cell made the grid look uncolored.
