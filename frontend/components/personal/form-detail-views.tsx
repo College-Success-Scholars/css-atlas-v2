@@ -91,11 +91,11 @@ export function StatusBadge({ status }: { status: FormStatusResult["status"] }) 
         </Badge>
       )
     case "overdue":
-      return <Badge variant="destructive">Overdue</Badge>
+      return <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-destructive">Overdue</Badge>
     case "incomplete":
       return <Badge variant="warning">Incomplete</Badge>
     case "missed":
-      return <Badge variant="destructive">Missed</Badge>
+      return <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-destructive">Missed</Badge>
     case "pending":
       return (
         <Badge variant="secondary">Pending</Badge>
