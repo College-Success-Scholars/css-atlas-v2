@@ -28,7 +28,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useTeamLeaderForms, type TeamLeaderForms } from "@/hooks/use-team-leader-forms";
 import { formatCampusWeekDateRange, semesterCampusWeeks } from "@/lib/format/campus-week";
 import { dateToCampusWeek } from "@/lib/format/time";
-import { formDeadline } from "@css-atlas/shared/form-status";
+import { formDeadline, formsDueInWeek } from "@css-atlas/shared/form-status";
 import { Avatar, teamBadgeClassName } from "./directory-person-badges";
 import type { DirectoryPerson, DirectoryTeamLeader } from "./directory-state";
 import { directoryTeamPresentationFor } from "./directory-team-presentation";
@@ -223,7 +223,7 @@ function SemesterForms({
           <h3 aria-live="polite" className="text-base font-semibold sm:text-lg">
             Week {week} · {formatCampusWeekDateRange(week)}
           </h3>
-          {week === currentCampusWeek && (
+          {week === currentCampusWeek && formsDueInWeek(week) && (
             <p className="text-sm text-info">
               In progress · WAHF due {dueDay(formDeadline("WAHF", week))}, WPL and MCF due{" "}
               {dueDay(formDeadline("WPL", week))}

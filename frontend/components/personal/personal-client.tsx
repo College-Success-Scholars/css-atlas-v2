@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import type { PersonalClientProps, WahfRow, McfRow, WplRow } from "@/lib/types/supabase"
 import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
+import { formsDueInWeek } from "@css-atlas/shared/form-status"
 import {
   computeWeekOptions,
   getFormStatusForWeek,
@@ -101,7 +102,7 @@ export function PersonalClient({
   }, [wahf, mcf, wpl, currentCampusWeek, menteeCount])
 
   const pastWeeks = useMemo(
-    () => weekOptions.filter((w) => !w.isCurrent),
+    () => weekOptions.filter((w) => !w.isCurrent && formsDueInWeek(w.weekNum)),
     [weekOptions],
   )
 
@@ -134,15 +135,19 @@ export function PersonalClient({
           <h2 className="mb-3 text-lg font-semibold">
             This week&apos;s forms
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {currentWeekStatuses.map((fs) => (
-              <ThisWeekFormCard
-                key={fs.formType}
-                formStatus={fs}
-                onView={() => openFormDialog(currentCampusWeek, fs.formType)}
-              />
-            ))}
-          </div>
+          {formsDueInWeek(currentCampusWeek) ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {currentWeekStatuses.map((fs) => (
+                <ThisWeekFormCard
+                  key={fs.formType}
+                  formStatus={fs}
+                  onView={() => openFormDialog(currentCampusWeek, fs.formType)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No forms are due this week.</p>
+          )}
           <div className="mt-4">
             <WorkdayShortcut />
           </div>
@@ -233,7 +238,7 @@ function ThisWeekFormCard({
       : status === "incomplete"
         ? "border-warning/40 bg-warning-muted/50"
         : status === "overdue"
-          ? "border-destructive/40 bg-destructive/10"
+          ? "border-destructive/30"
           : ""
 
   return (
@@ -261,7 +266,9 @@ function ThisWeekFormCard({
             }`}
           >
             {status === "overdue"
-              ? `${daysOverdue} ${daysOverdue === 1 ? "day" : "days"} late`
+              ? daysOverdue > 0
+                ? `${daysOverdue} ${daysOverdue === 1 ? "day" : "days"} late`
+                : "Past due"
               : status === "incomplete"
                 ? "Incomplete"
               : status === "pending"
@@ -288,7 +295,11 @@ function ThisWeekFormCard({
             </Button>
           ) : null}
           {showSubmit ? (
-            <Button variant={status === "pending" ? "outline" : "default"} className={actionClassName} asChild>
+            <Button
+              variant="outline"
+              className={`${actionClassName} ${status === "pending" ? "" : "text-destructive hover:text-destructive"}`}
+              asChild
+            >
               <a href={FORM_URLS[formType]} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="size-3.5" aria-hidden="true" /> Submit
               </a>

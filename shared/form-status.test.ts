@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formDeadline, formStatus, isLate } from "./form-status.js";
-import { campusWeekToDateRange } from "./time.js";
+import { formDeadline, formStatus, formsDueInWeek, isLate } from "./form-status.js";
+import { campusWeekToDateRange, WINTER_BREAK_CAMPUS_WEEK_NUMBER } from "./time.js";
 
 const easternClock = (date: Date) =>
   date.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -19,6 +19,16 @@ describe("formDeadline", () => {
       expect(due).toBeGreaterThan(range.startDate.getTime());
       expect(due).toBeLessThan(range.endDate.getTime());
     }
+  });
+});
+
+describe("winter break", () => {
+  it("owes no forms, so nothing is due or late", () => {
+    const week = WINTER_BREAK_CAMPUS_WEEK_NUMBER;
+    expect(formsDueInWeek(week)).toBe(false);
+    expect(formDeadline("WAHF", week)).toBeNull();
+    expect(isLate("WAHF", new Date("2026-12-17T20:35:00Z"))).toBe(false);
+    expect(formsDueInWeek(week - 1)).toBe(true);
   });
 });
 
