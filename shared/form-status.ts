@@ -9,7 +9,13 @@
  *   WPL    due Friday 5:00 PM (Eastern)
  *   MCF    due Friday 5:00 PM (Eastern), one per assigned mentee
  */
-import { campusWeekToDateRange, dateToCampusWeek, ONE_DAY_MS } from "./time.js";
+import {
+  campusWeekToDateRange,
+  dateToCampusWeek,
+  ONE_DAY_MS,
+  WEEKS_IGNORE_FORMS,
+  WINTER_BREAK_CAMPUS_WEEK_NUMBER,
+} from "./time.js";
 
 export type RequiredForm = "WAHF" | "WPL" | "MCF";
 
@@ -25,8 +31,14 @@ const DUE_AFTER_WEEK_START: Record<RequiredForm, number> = {
   MCF: 4 * ONE_DAY_MS + 17 * HOUR_MS,
 };
 
-/** When `form` is due for campus week `weekNum`, or null if the week is outside the calendar. */
+/** Whether forms are owed in campus week `weekNum`: none over winter break or in ignored weeks. */
+export function formsDueInWeek(weekNum: number): boolean {
+  return weekNum !== WINTER_BREAK_CAMPUS_WEEK_NUMBER && !WEEKS_IGNORE_FORMS.includes(weekNum);
+}
+
+/** When `form` is due for campus week `weekNum`, or null if no forms are due that week. */
 export function formDeadline(form: RequiredForm, weekNum: number): Date | null {
+  if (!formsDueInWeek(weekNum)) return null;
   const range = campusWeekToDateRange(weekNum);
   return range ? new Date(range.startDate.getTime() + DUE_AFTER_WEEK_START[form]) : null;
 }
