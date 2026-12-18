@@ -13,6 +13,7 @@
     "shared/industries.ts",
     "shared/opportunity-relevance.ts",
     "shared/opportunity-skills.ts",
+    "shared/schedule.ts",
     "shared/contracts",
     "backend/src/http",
     "backend/src/utils/domain-error.ts",
