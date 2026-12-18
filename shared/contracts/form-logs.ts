@@ -25,6 +25,10 @@ export const mcfFormLogRow = Schema.Struct({
   tutoring_status: Schema.NullOr(Schema.String),
   needs_tutor: Schema.NullOr(Schema.String),
   support_rank: Schema.NullOr(Schema.String),
+  /** Goal the mentee set for the coming week. */
+  next_week_goal: Schema.NullOr(Schema.String),
+  /** "yes" | "partly" | "no": whether the previous check-in's goal was met. */
+  last_goal_met: Schema.NullOr(Schema.String),
   submitted_by_email: Schema.NullOr(Schema.String),
 });
 export type McfFormLogRow = typeof mcfFormLogRow.Type;
@@ -41,6 +45,10 @@ export const wahfFormLogRow = Schema.Struct({
   assignment_grades: Schema.NullOr(Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String))),
   missed_classes: Schema.NullOr(Schema.String),
   missed_assignments: Schema.NullOr(Schema.String),
+  /** 0, 1, 2 or 3 (= 3 or more) class meetings missed this week. */
+  missed_class_count: Schema.NullOr(Schema.Number),
+  /** 1–5 confidence of reaching the target grade in the hardest class. */
+  hardest_class_confidence: Schema.NullOr(Schema.Number),
   submitted_by_email: Schema.NullOr(Schema.String),
   course_change_details: Schema.NullOr(Schema.String),
 });

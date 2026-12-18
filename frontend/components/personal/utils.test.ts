@@ -122,6 +122,8 @@ describe("getFormStatusForWeek", () => {
       assignment_grades: {},
       missed_classes: "",
       missed_assignments: "",
+      missed_class_count: null,
+      hardest_class_confidence: null,
       submitted_by_email: "",
       course_change_details: null,
       scholar_uid: "s1",
@@ -173,6 +175,8 @@ function mockMcf(overrides: Partial<McfRow> & { created_at: string; id: string }
     tutoring_status: null,
     needs_tutor: null,
     support_rank: null,
+    next_week_goal: null,
+    last_goal_met: null,
     submitted_by_email: null,
     ...overrides,
   }
