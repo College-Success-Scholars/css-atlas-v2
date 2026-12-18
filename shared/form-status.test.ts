@@ -23,12 +23,12 @@ describe("formDeadline", () => {
 });
 
 describe("winter break", () => {
-  it("owes no forms, so nothing is due or late", () => {
+  it("owes forms the Thursday/Friday after the break starts", () => {
     const week = WINTER_BREAK_CAMPUS_WEEK_NUMBER;
-    expect(formsDueInWeek(week)).toBe(false);
-    expect(formDeadline("WAHF", week)).toBeNull();
+    expect(formsDueInWeek(week)).toBe(true);
+    expect(formDeadline("WAHF", week)!.toISOString()).toBe("2026-12-18T04:59:59.999Z");
+    expect(formDeadline("WPL", week)!.toISOString()).toBe("2026-12-18T22:00:00.000Z");
     expect(isLate("WAHF", new Date("2026-12-17T20:35:00Z"))).toBe(false);
-    expect(formsDueInWeek(week - 1)).toBe(true);
   });
 });
 

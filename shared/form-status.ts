@@ -10,11 +10,12 @@
  *   MCF    due Friday 5:00 PM (Eastern), one per assigned mentee
  */
 import {
+  addEasternCalendarDays,
   campusWeekToDateRange,
   dateToCampusWeek,
+  getEasternDayOfWeek,
   ONE_DAY_MS,
   WEEKS_IGNORE_FORMS,
-  WINTER_BREAK_CAMPUS_WEEK_NUMBER,
 } from "./time.js";
 
 export type RequiredForm = "WAHF" | "WPL" | "MCF";
@@ -31,16 +32,23 @@ const DUE_AFTER_WEEK_START: Record<RequiredForm, number> = {
   MCF: 4 * ONE_DAY_MS + 17 * HOUR_MS,
 };
 
-/** Whether forms are owed in campus week `weekNum`: none over winter break or in ignored weeks. */
+/** Whether forms are owed in campus week `weekNum` (false only for WEEKS_IGNORE_FORMS). */
 export function formsDueInWeek(weekNum: number): boolean {
-  return weekNum !== WINTER_BREAK_CAMPUS_WEEK_NUMBER && !WEEKS_IGNORE_FORMS.includes(weekNum);
+  return !WEEKS_IGNORE_FORMS.includes(weekNum);
 }
 
-/** When `form` is due for campus week `weekNum`, or null if no forms are due that week. */
+/**
+ * When `form` is due for campus week `weekNum`, or null if no forms are due
+ * that week. Deadlines count from the week's first Monday: winter break is one
+ * long week that starts on a Saturday, and its forms are due that next Thursday/Friday.
+ */
 export function formDeadline(form: RequiredForm, weekNum: number): Date | null {
   if (!formsDueInWeek(weekNum)) return null;
   const range = campusWeekToDateRange(weekNum);
-  return range ? new Date(range.startDate.getTime() + DUE_AFTER_WEEK_START[form]) : null;
+  if (!range) return null;
+  const daysToMonday = (8 - getEasternDayOfWeek(range.startDate)) % 7;
+  const monday = addEasternCalendarDays(range.startDate, daysToMonday);
+  return new Date(monday.getTime() + DUE_AFTER_WEEK_START[form]);
 }
 
 /**
