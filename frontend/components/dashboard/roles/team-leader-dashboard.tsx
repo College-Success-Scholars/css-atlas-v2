@@ -64,7 +64,7 @@ export function TeamLeaderDashboard({
         ))}
       </nav>
 
-      <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
+      <ComingUpList items={comingUp} emptyText="Nothing on the calendar in the next three months." showSeeAll />
     </PageContainer>
   )
 }

@@ -24,13 +24,12 @@ import { getRecentFormSubmissions } from "@/lib/server/data";
 import { getCurrentUser } from "@/lib/server/queries";
 import { canAccessMenteeMonitoring, resolveUserRole } from "@/lib/auth";
 
-/** The home page shows the first few items within the next two weeks; "See all" has the rest. */
-const HOME_DAYS = 14;
+/** The home page shows the next few items; "See all" has the rest. */
 const HOME_ITEMS = 4;
 
 export default async function Page() {
   // Every role but tutors shows the calendar; start it now instead of after the auth check.
-  void loadUpcomingCalendar(HOME_DAYS);
+  void loadUpcomingCalendar();
   const me = await getCurrentUser();
   const profile = me?.profile as {
     app_role?: string | null;
@@ -48,13 +47,13 @@ export default async function Page() {
       getRecentFormSubmissions({
         profile: me?.profile as { student_id?: string | null } | null,
       }),
-      loadComingUp({ days: HOME_DAYS, includeAssignments: false }),
+      loadComingUp({ includeAssignments: false }),
     ]);
     return <ScholarDashboard me={me} entries={entries} comingUp={comingUp.items.slice(0, HOME_ITEMS)} />;
   }
 
   if (role === "team-leader" || role === "developer") {
-    const { items, assignments } = await loadComingUp({ days: HOME_DAYS, includeAssignments: true });
+    const { items, assignments } = await loadComingUp({ includeAssignments: true });
     return (
       <TeamLeaderDashboard
         firstName={profile?.first_name}

@@ -57,7 +57,7 @@ export function ScholarDashboard({
     <PageContainer>
       <PageHeader title={firstName ? `Welcome back, ${firstName}` : "Home"} />
 
-      <ComingUpList items={comingUp} emptyText="Nothing in the next two weeks." showSeeAll />
+      <ComingUpList items={comingUp} emptyText="Nothing on the calendar in the next three months." showSeeAll />
 
       {!yearStarted ? (
         <YearNotStartedState variant="full" />

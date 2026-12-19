@@ -50,6 +50,6 @@ describe("TeamLeaderDashboard", () => {
   it("says so when nothing is coming up", () => {
     render(<TeamLeaderDashboard />)
 
-    expect(screen.getByText("Nothing in the next two weeks.")).toBeTruthy()
+    expect(screen.getByText("Nothing on the calendar in the next three months.")).toBeTruthy()
   })
 })

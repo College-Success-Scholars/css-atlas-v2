@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseUpcomingEvents } from "../services/program-calendar.service.js";
+import { parseEvents } from "../services/program-calendar.service.js";
 
 /** Shaped like Google Calendar's public basic.ics feed. */
 const FEED = [
@@ -79,11 +79,11 @@ const FEED = [
 const from = new Date("2026-12-04T23:00:00Z"); // Fri Dec 4, 6 PM Eastern
 const to = new Date("2026-12-18T23:00:00Z"); // two weeks later
 
-describe("parseUpcomingEvents", () => {
-  const events = parseUpcomingEvents(FEED, from, to);
+describe("parseEvents", () => {
+  const events = parseEvents(FEED, from, to);
 
   it("lists occurrences in the window, soonest first, without cancelled or past ones", () => {
-    expect(events.map((event) => [event.title, event.starts_at])).toEqual([
+    expect(events.map((event) => [event.title, event.startTime])).toEqual([
       ["Burnout Workshop (moved)", "2026-12-10T00:00:00.000Z"],
       ["Alumni Panel", "2026-12-10T23:00:00.000Z"],
       ["Winter Retreat", "2026-12-12T05:00:00.000Z"],
@@ -94,27 +94,27 @@ describe("parseUpcomingEvents", () => {
     expect(events[1]).toEqual({
       id: "panel@google.com/2026-12-10T23:00:00.000Z",
       title: "Alumni Panel",
-      starts_at: "2026-12-10T23:00:00.000Z",
-      ends_at: "2026-12-11T01:00:00.000Z",
-      all_day: false,
+      startTime: "2026-12-10T23:00:00.000Z",
+      endTime: "2026-12-11T01:00:00.000Z",
+      allDay: false,
       location: "Marie Mount Hall 1400",
       link: "https://forms.gle/abc123",
     });
   });
 
   it("marks all-day events and keeps them on the program's calendar day", () => {
-    expect(events[2]).toMatchObject({ all_day: true, ends_at: "2026-12-13T05:00:00.000Z", location: null, link: null });
+    expect(events[2]).toMatchObject({ allDay: true, endTime: "2026-12-13T05:00:00.000Z", location: null, link: null });
   });
 
   it("includes an event that started but has not ended", () => {
-    const during = parseUpcomingEvents(FEED, new Date("2026-12-10T23:30:00Z"), to);
+    const during = parseEvents(FEED, new Date("2026-12-10T23:30:00Z"), to);
     expect(during[0]?.title).toBe("Alumni Panel");
   });
 
   it("finds a link in the location when the description has none", () => {
-    const later = parseUpcomingEvents(FEED, new Date("2026-12-17T00:00:00Z"), new Date("2026-12-24T00:00:00Z"));
+    const later = parseEvents(FEED, new Date("2026-12-17T00:00:00Z"), new Date("2026-12-24T00:00:00Z"));
     expect(later).toEqual([
-      expect.objectContaining({ title: "Burnout Workshop", starts_at: "2026-12-23T22:00:00.000Z", link: "https://umd.zoom.us/j/123" }),
+      expect.objectContaining({ title: "Burnout Workshop", startTime: "2026-12-23T22:00:00.000Z", link: "https://umd.zoom.us/j/123" }),
     ]);
   });
 });

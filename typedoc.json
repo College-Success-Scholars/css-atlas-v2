@@ -24,12 +24,22 @@
     "backend/src/supabase/client.ts",
     "frontend/lib",
     "frontend/components/personal/utils.ts",
-    "frontend/components/mentee-monitoring/utils.ts"
+    "frontend/components/mentee-monitoring/utils.ts",
+    "shared/api/atlas.ts",
+    "shared/api/authentication.ts",
+    "shared/api/current-caller.ts",
+    "shared/api/events.ts",
+    "shared/api/list.ts",
+    "shared/api/policy.ts",
+    "shared/api/problems.ts",
+    "shared/api/query.ts"
   ],
   "entryPointStrategy": "expand",
   "tsconfig": "tsconfig.docs.json",
   "out": "docs/reference/api",
-  "plugin": ["typedoc-plugin-markdown"],
+  "plugin": [
+    "typedoc-plugin-markdown"
+  ],
   "readme": "none",
   "exclude": [
     "**/*.{test,spec}.ts",
@@ -62,7 +72,9 @@
   "name": "CSS Atlas API",
   "includeVersion": false,
   "categorizeByGroup": true,
-  "sort": ["source-order"],
+  "sort": [
+    "source-order"
+  ],
   "outputs": [
     {
       "name": "markdown",
