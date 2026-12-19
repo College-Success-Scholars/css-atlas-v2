@@ -30,9 +30,7 @@ export const formLogEndpoints = [
   implement(contract.getWahfByUid, ({ params }) => getWhafFormLogsByUid(params.uid)),
   implement(contract.getWplByUid, ({ params }) => getWplFormLogsByUid(params.uid)),
 
-  implement(contract.getMcfWeekWithLate, ({ params }) => getMcfFormLogsForWeekWithLate(params.week_num)),
   implement(contract.getWahfWeekWithLate, ({ params }) => getWhafFormLogsForWeekWithLate(params.week_num)),
-  implement(contract.getWplWeekWithLate, ({ params }) => getWplFormLogsForWeekWithLate(params.week_num)),
 
   implement(contract.getMcfByUids, ({ body }) => getMcfFormLogsByUids(body.uids ?? [], body.field ?? "mentor_uid")),
   implement(contract.getWahfByUids, ({ body }) => getWhafFormLogsByUids(body.uids ?? [])),

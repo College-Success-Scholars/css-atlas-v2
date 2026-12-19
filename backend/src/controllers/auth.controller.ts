@@ -14,8 +14,8 @@
 import { isDeveloperProfile, isUmdEmail } from "@css-atlas/shared/auth";
 import * as contract from "@css-atlas/shared/contracts/auth";
 import { implement } from "../http/endpoint.js";
-import { createOwnProfile, getProfileById } from "../services/profile.service.js";
-import { ConflictError, ForbiddenError, NotFoundError } from "../utils/domain-error.js";
+import { createOwnProfile } from "../services/profile.service.js";
+import { ConflictError, ForbiddenError } from "../utils/domain-error.js";
 
 export const authEndpoints = [
   implement(contract.getMe, async (_input, caller) => ({
@@ -29,12 +29,6 @@ export const authEndpoints = [
         }
       : {}),
   })),
-
-  implement(contract.getProfile, async (_input, caller) => {
-    const profile = await getProfileById(caller.userId);
-    if (!profile) throw new NotFoundError({ resource: "Profile" });
-    return profile;
-  }),
 
   implement(contract.createProfile, async ({ body }, caller) => {
     if (caller.realProfile) throw new ConflictError({ message: "Profile already exists" });

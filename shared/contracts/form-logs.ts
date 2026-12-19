@@ -144,29 +144,12 @@ export const getWplByUid = endpoint({
   output: Schema.Array(wplFormLogRow),
 });
 
-/** Every submission in a campus week, each flagged late or on time. */
-export const getMcfWeekWithLate = endpoint({
-  method: "GET",
-  path: "/api/form-logs/mcf/week/:week_num/with-late",
-  access: "team_leader",
-  params: weekParams,
-  output: Schema.Array(mcfFormLogRowWithLate),
-});
-
 export const getWahfWeekWithLate = endpoint({
   method: "GET",
   path: "/api/form-logs/wahf/week/:week_num/with-late",
   access: "team_leader",
   params: weekParams,
   output: Schema.Array(wahfFormLogRowWithLate),
-});
-
-export const getWplWeekWithLate = endpoint({
-  method: "GET",
-  path: "/api/form-logs/wpl/week/:week_num/with-late",
-  access: "team_leader",
-  params: weekParams,
-  output: Schema.Array(wplFormLogRowWithLate),
 });
 
 /** MCF submissions for many scholars, matched on mentor (default) or mentee. No uids answers an empty list. */

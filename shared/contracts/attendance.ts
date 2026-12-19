@@ -52,13 +52,6 @@ export const attendanceWeekBoard = Schema.Struct({
 export type AttendanceWeekBoard = typeof attendanceWeekBoard.Type;
 export type AttendanceWeekBoardSummary = AttendanceWeekBoard["summary"];
 
-export const attendanceForUids = Schema.Struct({
-  week_num: campusWeekNumber,
-  week_start: Schema.String,
-  rows: Schema.Array(attendanceWeekBoardRow),
-});
-export type AttendanceForUids = typeof attendanceForUids.Type;
-
 export const scholarWeekExcuse = Schema.Struct({
   scholar_uid: scholarId,
   week_start: Schema.String,
@@ -105,23 +98,6 @@ export const excuseInput = Schema.Struct({
 );
 export type ExcuseInput = typeof excuseInput.Type;
 
-/** A batch of Scholar IDs: trimmed, blanks removed, 1–500 entries. */
-export const uidsBatchInput = Schema.Struct({
-  uids: Schema.Array(Schema.String).pipe(
-    Schema.decodeTo(
-      Schema.Array(scholarId).check(
-        Schema.isMinLength(1, { message: "must contain at least one scholar UID" }),
-        Schema.isMaxLength(500, { message: "cannot contain more than 500 scholar UIDs" }),
-      ),
-      SchemaTransformation.transform<ReadonlyArray<string>, ReadonlyArray<string>>({
-        decode: (uids) => uids.map((uid) => uid.trim()).filter(Boolean),
-        encode: (uids) => uids,
-      }),
-    ),
-  ),
-});
-export type UidsBatchInput = typeof uidsBatchInput.Type;
-
 /** GET the week board for one kind: every eligible scholar's minutes, excuse and completion. */
 export const getWeekBoard = endpoint({
   method: "GET",
@@ -130,16 +106,6 @@ export const getWeekBoard = endpoint({
   params: Schema.Struct({ week_num: campusWeekNumber }),
   query: Schema.Struct({ kind: attendanceKind }),
   output: attendanceWeekBoard,
-});
-
-/** Front desk and study session rows for a specific set of scholars. */
-export const getWeekAttendanceForUids = endpoint({
-  method: "POST",
-  path: "/api/attendance/week/:week_num/by-uids",
-  access: "team_leader",
-  params: Schema.Struct({ week_num: campusWeekNumber }),
-  body: uidsBatchInput,
-  output: attendanceForUids,
 });
 
 /** Create or replace one scholar's excuse for a campus week and kind. */

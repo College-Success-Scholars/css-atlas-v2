@@ -9,6 +9,5 @@
 import { toRouter } from "../http/endpoint.js";
 import { authEndpoints } from "../controllers/auth.controller.js";
 import { menteeEndpoints } from "../controllers/mentees.controller.js";
-import { semesterEndpoints } from "../controllers/semester.controller.js";
 
-export default toRouter([...authEndpoints, ...menteeEndpoints, ...semesterEndpoints]);
+export default toRouter([...authEndpoints, ...menteeEndpoints]);

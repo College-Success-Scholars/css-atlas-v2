@@ -34,7 +34,6 @@ import userRoutes from "./routes/user.routes.js";
 import sessionLogRoutes from "./routes/session-log.routes.js";
 import trafficRoutes from "./routes/traffic.routes.js";
 import formLogRoutes from "./routes/form-log.routes.js";
-import activityRoutes from "./routes/activity.routes.js";
 import tutorReportRoutes from "./routes/tutor-report-log.routes.js";
 import assignmentRoutes from "./routes/assignment.routes.js";
 import opportunityRoutes from "./routes/opportunity.routes.js";
@@ -73,7 +72,6 @@ app.use(userRoutes);
 app.use(sessionLogRoutes);
 app.use(trafficRoutes);
 app.use(formLogRoutes);
-app.use(activityRoutes);
 app.use(tutorReportRoutes);
 app.use(assignmentRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/assignments
 app.use(opportunityRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/opportunities

@@ -12,14 +12,10 @@
  */
 import * as contract from "@css-atlas/shared/contracts/attendance";
 import { implement } from "../http/endpoint.js";
-import { getWeekAttendanceForUids, getWeekBoard, upsertExcuse } from "../services/attendance-week.service.js";
+import { getWeekBoard, upsertExcuse } from "../services/attendance-week.service.js";
 
 export const attendanceEndpoints = [
   implement(contract.getWeekBoard, ({ params, query }) => getWeekBoard(params.week_num, query.kind)),
-
-  implement(contract.getWeekAttendanceForUids, ({ params, body }) =>
-    getWeekAttendanceForUids(params.week_num, body.uids),
-  ),
 
   implement(contract.upsertExcuse, ({ body }) => upsertExcuse(body)),
 ];

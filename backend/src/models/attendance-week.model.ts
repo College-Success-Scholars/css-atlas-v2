@@ -20,7 +20,6 @@ import type { ScholarWithCompletedSession } from "./session-log.model.js";
 import type { ScholarWeekExcuse } from "@css-atlas/shared/contracts/attendance";
 
 export type {
-  AttendanceForUids,
   AttendanceKind,
   AttendanceWeekBoard,
   AttendanceWeekBoardRow,

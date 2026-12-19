@@ -7,12 +7,9 @@ const traffic = vi.hoisted(() => ({
   getTrafficEntryCountForWeek: vi.fn(),
   getTrafficEntryCountsForWeeks: vi.fn(),
 }));
-const activity = vi.hoisted(() => ({ getTotalMinutesForMenteeWeek: vi.fn() }));
 
 vi.mock("../services/traffic.service.js", () => traffic);
-vi.mock("../services/daily-scholar-activity.service.js", () => activity);
 
-import { activityEndpoints } from "../controllers/activity.controller.js";
 import { trafficEndpoints } from "../controllers/traffic.controller.js";
 import { errorHandler } from "../http/error-handler.js";
 
@@ -20,7 +17,7 @@ import { errorHandler } from "../http/error-handler.js";
 function appForEndpoints() {
   const app = express();
   app.use(express.json());
-  for (const { contract, handle } of [...trafficEndpoints, ...activityEndpoints]) {
+  for (const { contract, handle } of trafficEndpoints) {
     app[contract.method.toLowerCase() as "get" | "post"](contract.path, handle);
   }
   app.use(errorHandler);
@@ -62,30 +59,5 @@ describe("/api/traffic", () => {
     const res = await request(appForEndpoints()).post("/api/traffic/entry-counts").send({ weekNumbers: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/weekNumbers/);
-  });
-});
-
-describe("/api/daily-activity/minutes", () => {
-  it("returns total minutes", async () => {
-    activity.getTotalMinutesForMenteeWeek.mockResolvedValue(90);
-    const res = await request(appForEndpoints()).get(
-      "/api/daily-activity/minutes?menteeUid=123&weekNum=4&logSource=front_desk",
-    );
-    expect(res.body).toEqual({ data: 90 });
-    expect(activity.getTotalMinutesForMenteeWeek).toHaveBeenCalledWith({
-      menteeUid: "123",
-      weekNum: 4,
-      logSource: "front_desk",
-    });
-  });
-
-  it.each([
-    ["menteeUid", "weekNum=4&logSource=front_desk"],
-    ["weekNum", "menteeUid=123&logSource=front_desk"],
-    ["logSource", "menteeUid=123&weekNum=4"],
-  ])("requires %s", async (field, query) => {
-    const res = await request(appForEndpoints()).get(`/api/daily-activity/minutes?${query}`);
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain(field);
   });
 });
