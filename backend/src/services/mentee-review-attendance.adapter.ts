@@ -71,7 +71,7 @@ export interface AttendanceEvidence {
   excuses: ExcuseEvidence[];
 }
 
-export function mapExcuseRowsToEvidence(rows: ScholarWeekExcuseRow[]): ExcuseEvidence[] {
+function mapExcuseRowsToEvidence(rows: ScholarWeekExcuseRow[]): ExcuseEvidence[] {
   const out: ExcuseEvidence[] = [];
   for (const row of rows) {
     if (row.kind !== "front_desk" && row.kind !== "study_session") continue;

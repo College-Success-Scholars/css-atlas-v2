@@ -34,7 +34,7 @@ import { dateToCampusWeek } from "./time.service.js";
 import { fetchAllUsersForMemo, isEligibleScholar } from "./user.service.js";
 
 /** Campus week 1 is omitted from freshman and sophomore grades. Scoring starts the following week. */
-export const FRESHMAN_GRADES_FIRST_SCORED_WEEK = 2;
+const FRESHMAN_GRADES_FIRST_SCORED_WEEK = 2;
 
 /** In-app slices from the coordinator grades spec. The other 70% is not scored here. */
 export const FRESHMAN_GRADE_WEIGHTS = {
@@ -70,7 +70,7 @@ export type FreshmanGradeScholarInput = {
 };
 
 /** Weeks 2 through the previous campus week. Null when that range is empty. */
-export function freshmanGradesScoredWeeks(throughWeek: number): FreshmanGradesScoredWeeks | null {
+function freshmanGradesScoredWeeks(throughWeek: number): FreshmanGradesScoredWeeks | null {
   const last = throughWeek - 1;
   if (last < FRESHMAN_GRADES_FIRST_SCORED_WEEK) return null;
   return { fromWeek: FRESHMAN_GRADES_FIRST_SCORED_WEEK, throughWeek: last };

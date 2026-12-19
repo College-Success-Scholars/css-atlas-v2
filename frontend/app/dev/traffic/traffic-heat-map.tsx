@@ -121,11 +121,6 @@ const HEADER_ROW_HEIGHT_PX = 20;
 const BASE_CELL_ROW_HEIGHT_PX = 12;
 const REF_SLOT_MINUTES = 15;
 
-/** Valid slot sizes (minutes) for the heat map time axis */
-export const SLOT_MINUTES_OPTIONS = [15, 30, 60] as const;
-
-export type SlotMinutesOption = (typeof SLOT_MINUTES_OPTIONS)[number];
-
 interface TrafficHeatMapProps {
   sessions: readonly TrafficSession[];
   /** Time slot size in minutes (default 15). Use 15, 30, or 60. */

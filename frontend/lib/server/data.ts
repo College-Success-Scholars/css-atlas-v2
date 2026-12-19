@@ -29,7 +29,7 @@ import * as sessionLogs from "@css-atlas/shared/contracts/session-logs";
 import * as users from "@css-atlas/shared/contracts/users";
 import * as programData from "@css-atlas/shared/contracts/program-data";
 import type { ScholarInRoom, ScholarNoShow, ScholarWithCompletedSession, SessionLogRow } from "@css-atlas/shared/contracts/session-logs";
-import type { MemoUserRow, TeamLeaderRow } from "@css-atlas/shared/contracts/users";
+import type { MemoUserRow } from "@css-atlas/shared/contracts/users";
 import type {
   SessionType,
   CleanedAndErroredResult,
@@ -39,16 +39,13 @@ import type {
 import type {
   AttendanceKind,
   AttendanceWeekBoard,
-  AttendanceForUids,
   ScholarWeekExcuse,
 } from "@css-atlas/shared/contracts/attendance";
 import { getRoster, type RosterRow } from "@css-atlas/shared/contracts/dev";
 import * as mentees from "@css-atlas/shared/contracts/mentees";
-import type { McfPrefill, MeetingPreferenceInput, MeetingPreferenceOutput } from "@css-atlas/shared/contracts/mentees";
 import type { MenteeOption, MenteeReview } from "@/lib/types/mentee-review";
 import * as traffic from "@css-atlas/shared/contracts/traffic";
 import type { TrafficSession, WeekEntryCount } from "@css-atlas/shared/contracts/traffic";
-import * as dailyActivity from "@css-atlas/shared/contracts/daily-activity";
 import * as hoursBenchmark from "@css-atlas/shared/contracts/hours-benchmark";
 import * as tutoring from "@css-atlas/shared/contracts/tutoring";
 import type { MyTutoring, TutorInvite, TutoringOverview } from "@css-atlas/shared/contracts/tutoring";
@@ -107,22 +104,6 @@ export async function fetchDirectoryMenteeReview(
   return callEndpoint(mentees.getDirectoryMenteeReview, { params: { uid }, query: week != null ? { week } : {} });
 }
 
-/** PUT /api/auth/mentees/:uid/meeting-preference — save the caller's own weekday/time. */
-export async function saveMenteeMeetingPreference(
-  uid: string,
-  input: MeetingPreferenceInput
-): Promise<MeetingPreferenceOutput> {
-  return callEndpoint(mentees.saveMeetingPreference, { params: { uid }, body: input });
-}
-
-/**
- * GET /api/auth/mentees/:uid/mcf-prefill — fresh click-time prefill for the
- * current week. Call on the user gesture; open the returned URL in a new tab.
- */
-export async function fetchMenteeMcfPrefill(uid: string): Promise<McfPrefill> {
-  return callEndpoint(mentees.getMenteeMcfPrefill, { params: { uid } });
-}
-
 export async function fetchAllUsersForMemo(): Promise<readonly MemoUserRow[]> {
   return callEndpoint(users.getMemoUsers);
 }
@@ -135,10 +116,6 @@ export type { RosterRow };
 
 export async function getRosterByUid(uid: string): Promise<RosterRow> {
   return callEndpoint(getRoster, { params: { uid } });
-}
-
-export async function fetchTeamLeaders(): Promise<readonly TeamLeaderRow[]> {
-  return callEndpoint(users.getTeamLeaders);
 }
 
 // ---------------------------------------------------------------------------
@@ -222,16 +199,6 @@ export async function getAttendanceWeekBoard(
   return callEndpoint(attendance.getWeekBoard, { params: { week_num: weekNum }, query: { kind } });
 }
 
-export async function fetchAttendanceForUids(
-  weekNum: number,
-  uids: string[]
-): Promise<AttendanceForUids> {
-  if (uids.length === 0) {
-    return { week_num: weekNum, week_start: "", rows: [] };
-  }
-  return callEndpoint(attendance.getWeekAttendanceForUids, { params: { week_num: weekNum }, body: { uids } });
-}
-
 export async function upsertAttendanceExcuse(
   excuse: EndpointRequest<typeof attendance.upsertExcuse>["body"]
 ): Promise<ScholarWeekExcuse> {
@@ -298,15 +265,8 @@ export async function getWhafFormLogsByUid(uid: string): Promise<readonly WahfFo
 export async function getWplFormLogsByUid(uid: string): Promise<readonly WplFormLogRow[]> {
   return callEndpoint(formLogs.getWplByUid, { params: { uid } });
 }
-
-export async function getMcfFormLogsForWeekWithLate(weekNum: number) {
-  return callEndpoint(formLogs.getMcfWeekWithLate, { params: { week_num: weekNum } });
-}
 export async function getWhafFormLogsForWeekWithLate(weekNum: number) {
   return callEndpoint(formLogs.getWahfWeekWithLate, { params: { week_num: weekNum } });
-}
-export async function getWplFormLogsForWeekWithLate(weekNum: number) {
-  return callEndpoint(formLogs.getWplWeekWithLate, { params: { week_num: weekNum } });
 }
 
 export type { TeamLeaderFormStatsRow };
@@ -315,7 +275,7 @@ export async function getTeamLeaderFormStatsForWeek(weekNumber: number): Promise
   return callEndpoint(formLogs.getTeamLeaderStats, { body: { week_num: weekNumber } });
 }
 
-export function scholarIdFromProfile(profile: { student_id?: unknown } | null): string | null {
+function scholarIdFromProfile(profile: { student_id?: unknown } | null): string | null {
   return getEffectiveScholarId(profile);
 }
 
@@ -325,16 +285,6 @@ export async function getRecentFormSubmissions(params: {
   const scholarId = scholarIdFromProfile(params.profile);
   if (!scholarId) return [];
   return callEndpoint(formLogs.getRecentSubmissions, { body: { scholarId } });
-}
-
-// ---------------------------------------------------------------------------
-// Daily scholar activity
-// ---------------------------------------------------------------------------
-
-export async function getTotalMinutesForMenteeWeek(params: {
-  menteeUid: string; weekNum: number; logSource: string;
-}): Promise<number> {
-  return callEndpoint(dailyActivity.getMinutes, { query: params });
 }
 
 /** The finished Weekly Memo for a campus week (the current one when omitted). */

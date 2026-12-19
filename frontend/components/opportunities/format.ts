@@ -111,7 +111,7 @@ export function formatPay(o: Pick<Opportunity, "pay_min" | "pay_max" | "pay_unit
 }
 
 /** "2026-12-10" → "Dec 10, 2026". The date has no time zone, so it is formatted as-is. */
-export function formatDeadline(isoDate: string): string {
+function formatDeadline(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number)
   if (!year || !month || !day) return isoDate
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {

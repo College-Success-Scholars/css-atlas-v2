@@ -44,7 +44,7 @@ import { getShiftComplianceForScholars } from "./session-log.service.js";
 export type ScholarWahfStatus = "on-time" | "late" | "missing";
 
 /** Latest weekly WAHF form-log row for a scholar, or null if none. */
-export function latestScholarWahf(
+function latestScholarWahf(
   scholarId: string,
   wahfRows: FormLogRowWithLate<WahfFormLogRow>[]
 ): FormLogRowWithLate<WahfFormLogRow> | null {
@@ -66,7 +66,7 @@ export function scholarWahfStatus(
 }
 
 /** `created_at` of the latest weekly WAHF log for that scholar, or null if none. */
-export function scholarWahfSubmittedAt(
+function scholarWahfSubmittedAt(
   scholarId: string,
   wahfRows: FormLogRowWithLate<WahfFormLogRow>[]
 ): string | null {
@@ -74,7 +74,7 @@ export function scholarWahfSubmittedAt(
   return createdAt ? createdAt : null;
 }
 
-export type MemoGradeEntry = {
+type MemoGradeEntry = {
   scholarName: string;
   scholarId: string | null;
   isMentee: boolean;

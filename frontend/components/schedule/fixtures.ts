@@ -4,13 +4,13 @@ import { semesterWeeks, type Slot } from "@css-atlas/shared/schedule"
 /** Sample data for the schedule components: tests and the browser check share it. */
 const semester = { id: 7, name: "Fall 2026", start_date: "2026-08-31", end_date: "2026-12-11" }
 
-export const slot = (kind: Slot["kind"], day_of_week: number, start_time: string, end_time: string): Slot => ({ kind, day_of_week, start_time, end_time })
+const slot = (kind: Slot["kind"], day_of_week: number, start_time: string, end_time: string): Slot => ({ kind, day_of_week, start_time, end_time })
 
-export const FD_MON = slot("front_desk", 1, "15:00", "16:00")
-export const FD_WED = slot("front_desk", 3, "10:00", "11:30")
-export const SS_TUE = slot("study_session", 2, "18:00", "19:00")
-export const SS_THU = slot("study_session", 4, "18:00", "19:00")
-export const BASE_SLOTS: Slot[] = [FD_MON, FD_WED, SS_TUE, SS_THU]
+const FD_MON = slot("front_desk", 1, "15:00", "16:00")
+const FD_WED = slot("front_desk", 3, "10:00", "11:30")
+const SS_TUE = slot("study_session", 2, "18:00", "19:00")
+const SS_THU = slot("study_session", 4, "18:00", "19:00")
+const BASE_SLOTS: Slot[] = [FD_MON, FD_WED, SS_TUE, SS_THU]
 
 const imported: ScheduleChange = {
   id: "c-import",

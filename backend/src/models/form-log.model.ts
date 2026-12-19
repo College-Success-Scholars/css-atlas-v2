@@ -15,7 +15,6 @@
  */
 
 export type {
-  ActivityFormType,
   McfFormLogRow,
   RecentFormSubmission,
   TeamLeaderFormStatsRow,
@@ -24,9 +23,3 @@ export type {
 } from "@css-atlas/shared/contracts/form-logs";
 
 export type FormLogRowWithLate<T> = T & { isLate: boolean };
-
-export type TeamLeaderNameRecord = {
-  uid: string;
-  first_name: string | null;
-  last_name: string | null;
-};

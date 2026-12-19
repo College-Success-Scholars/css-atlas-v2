@@ -24,7 +24,6 @@ export type {
   AttendanceKind,
   AttendanceWeekBoard,
   AttendanceWeekBoardRow,
-  AttendanceWeekBoardSummary,
 } from "@css-atlas/shared/contracts/attendance";
 
 export type ScholarWeekExcuseRow = ScholarWeekExcuse;

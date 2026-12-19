@@ -154,7 +154,7 @@ function toEasternDateKey(d: Date): string {
 }
 
 /** Combine YYYY-MM-DD + HH:mm as America/New_York wall clock. */
-export function parseEasternDateTime(dayKey: string, timeHm: string): Date {
+function parseEasternDateTime(dayKey: string, timeHm: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || !/^\d{2}:\d{2}$/.test(timeHm)) {
     throw new Error(`Invalid Eastern date/time: ${dayKey} ${timeHm}`)
   }
@@ -217,5 +217,3 @@ export function validateLeaveAt(
   }
   return { ok: true, durationMin }
 }
-
-export const TRAFFIC_MAX_STAY_MINUTES = MAX_STAY_MINUTES

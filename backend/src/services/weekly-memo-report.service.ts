@@ -14,9 +14,9 @@ export type WeeklyMemoRosterRow = {
   completionPercent: number;
 };
 
-export const WEEKLY_MEMO_ATTENTION_THRESHOLD_PERCENT = 60;
+const WEEKLY_MEMO_ATTENTION_THRESHOLD_PERCENT = 60;
 /** Program Snapshot FD/SS bars count a scholar complete at this percent or higher. */
-export const WEEKLY_MEMO_SNAPSHOT_COMPLETE_PERCENT = 80;
+const WEEKLY_MEMO_SNAPSHOT_COMPLETE_PERCENT = 80;
 
 type WeeklyMemoGrade = {
   scholarName: string;
@@ -149,7 +149,7 @@ function compareRosterCohort(left: number | null, right: number | null): number 
 }
 
 /** Newer cohort first, then completed minutes descending, then name. */
-export function sortRosterByMinutesDesc(rows: WeeklyMemoRosterRow[]): WeeklyMemoRosterRow[] {
+function sortRosterByMinutesDesc(rows: WeeklyMemoRosterRow[]): WeeklyMemoRosterRow[] {
   return [...rows].sort((a, b) => {
     const cohort = compareRosterCohort(a.cohort, b.cohort);
     if (cohort !== 0) return cohort;

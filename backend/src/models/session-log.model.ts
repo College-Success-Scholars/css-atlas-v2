@@ -16,7 +16,6 @@
 
 import type {
   ProcessedTicket,
-  ScholarWithCompletedSession,
 } from "@css-atlas/shared/contracts/session-logs";
 
 export type {
@@ -28,15 +27,10 @@ export type {
   TicketErrorType,
 } from "@css-atlas/shared/contracts/session-logs";
 
-export const SESSION_TYPE_STUDY = "Study Session";
+const SESSION_TYPE_STUDY = "Study Session";
 export const SESSION_TYPE_FRONT_DESK = "Front Desk";
 
 export type SessionType = typeof SESSION_TYPE_STUDY | typeof SESSION_TYPE_FRONT_DESK;
-
-export const SESSION_TYPES: SessionType[] = [
-  SESSION_TYPE_STUDY,
-  SESSION_TYPE_FRONT_DESK,
-];
 
 export interface SessionLogConfig {
   entryAction: string;
@@ -79,16 +73,6 @@ export interface StudySessionLogRow {
   action_type: string | null;
   session_type: string | null;
   submitted_by_email: string | null;
-}
-
-export interface DoubleEntry {
-  scholarId: string;
-  scholarName: string | null;
-  studySession: ScholarWithCompletedSession;
-  frontDeskSession: ScholarWithCompletedSession;
-  overlapMs: number;
-  overlapStart: string;
-  overlapEnd: string;
 }
 
 export const SHIFT_GRACE_MINUTES = 15;

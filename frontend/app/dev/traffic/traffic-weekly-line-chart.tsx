@@ -13,8 +13,6 @@ import { WINTER_BREAK_CAMPUS_WEEK_NUMBER } from "@/lib/format/time";
 import { cssColor } from "@/lib/theme/css-color";
 import type { WeekEntryCount } from "@css-atlas/shared/contracts/traffic";
 
-export type { WeekEntryCount };
-
 interface TrafficWeeklyLineChartProps {
   data: readonly WeekEntryCount[];
   /** When set, x-axis shows all these weeks and missing weeks are plotted as 0. */
@@ -48,7 +46,7 @@ const TRAFFIC_COLOR = cssColor.traffic;
 const DEFAULT_TITLE = "Entry count by week";
 const DEFAULT_DESCRIPTION = "Line graph of entry tickets per campus week (aggregate).";
 
-export function TrafficWeeklyLineChart({
+function TrafficWeeklyLineChart({
   data,
   allWeekNumbers,
   semesterLabel,
@@ -205,7 +203,7 @@ export function TrafficWeeklyLineChart({
 }
 
 /** When set to "fall" or "spring", only that semester's chart is shown. Default "both". */
-export type TrafficSemesterFilter = "fall" | "spring" | "both";
+type TrafficSemesterFilter = "fall" | "spring" | "both";
 
 interface TrafficWeeklyLineChartBySemesterProps {
   data: readonly WeekEntryCount[];

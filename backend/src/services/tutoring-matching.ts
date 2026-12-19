@@ -13,7 +13,7 @@ import { courseDepartment, type CourseCoverage, type ScholarMatch, type TimeBloc
 import { formatTimeRange, toMinutes, weekdayName } from "./tutoring-time.js";
 
 /** A tutor's windows must overlap a scholar's by at least this long to suggest a new session. */
-export const MIN_OVERLAP_MINUTES = 60;
+const MIN_OVERLAP_MINUTES = 60;
 
 export interface MatchTutor {
   id: string;

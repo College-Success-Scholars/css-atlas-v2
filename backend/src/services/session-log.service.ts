@@ -48,7 +48,6 @@ import type {
   TicketErrorType,
   FrontDeskLogRow,
   StudySessionLogRow,
-  DoubleEntry,
   ScholarShiftAssignment,
   ScholarShiftCompliance,
   ShiftComplianceByKind,
@@ -313,7 +312,7 @@ export interface ScholarsInRoomOptions {
   asOf?: Date;
 }
 
-export function getScholarsCurrentlyInRoom(
+function getScholarsCurrentlyInRoom(
   rows: SessionLogRow[],
   config: SessionLogConfig = DEFAULT_SESSION_CONFIG,
   options: ScholarsInRoomOptions = {}
@@ -602,7 +601,7 @@ export async function getShiftComplianceForScholars(
 // Enrichment helpers
 // ---------------------------------------------------------------------------
 
-export function enrichCleanedAndErroredWithNames(
+function enrichCleanedAndErroredWithNames(
   result: CleanedAndErroredResult,
   nameMap: Map<string, string>
 ): CleanedAndErroredResult {
@@ -618,74 +617,6 @@ export function enrichWithScholarNames<
 >(items: T[], nameMap: Map<string, string>): T[] {
   if (items.length === 0) return items;
   return items.map((r) => ({ ...r, scholarName: nameMap.get(r.scholarId) ?? null }));
-}
-
-// ---------------------------------------------------------------------------
-// Double entry detection
-// ---------------------------------------------------------------------------
-
-function computeOverlapMs(
-  start1: number, end1: number, start2: number, end2: number
-): { overlapMs: number; overlapStart: number; overlapEnd: number } {
-  const overlapStart = Math.max(start1, start2);
-  const overlapEnd = Math.min(end1, end2);
-  return { overlapMs: Math.max(0, overlapEnd - overlapStart), overlapStart, overlapEnd };
-}
-
-export function getDoubleEntries(
-  completedStudy: ScholarWithCompletedSession[],
-  completedFrontDesk: ScholarWithCompletedSession[],
-  options: { toleranceMinutes?: number } = {}
-): DoubleEntry[] {
-  const toleranceMs = (options.toleranceMinutes ?? 5) * MS_PER_MINUTE;
-
-  const studyByUid = new Map<string, ScholarWithCompletedSession[]>();
-  for (const s of completedStudy) {
-    const list = studyByUid.get(s.scholarId) ?? [];
-    list.push(s);
-    studyByUid.set(s.scholarId, list);
-  }
-
-  const fdByUid = new Map<string, ScholarWithCompletedSession[]>();
-  for (const f of completedFrontDesk) {
-    const list = fdByUid.get(f.scholarId) ?? [];
-    list.push(f);
-    fdByUid.set(f.scholarId, list);
-  }
-
-  const result: DoubleEntry[] = [];
-  const scholarUids = new Set([...studyByUid.keys(), ...fdByUid.keys()]);
-
-  for (const uid of scholarUids) {
-    const studySessions = studyByUid.get(uid) ?? [];
-    const fdSessions = fdByUid.get(uid) ?? [];
-    if (studySessions.length === 0 || fdSessions.length === 0) continue;
-
-    const scholarName = studySessions[0]?.scholarName ?? fdSessions[0]?.scholarName ?? null;
-
-    for (const study of studySessions) {
-      const studyStart = new Date(study.entryAt).getTime();
-      const studyEnd = new Date(study.exitAt).getTime();
-      for (const fd of fdSessions) {
-        const fdStart = new Date(fd.entryAt).getTime();
-        const fdEnd = new Date(fd.exitAt).getTime();
-        const { overlapMs: duration, overlapStart, overlapEnd } = computeOverlapMs(studyStart, studyEnd, fdStart, fdEnd);
-        if (duration >= toleranceMs) {
-          result.push({
-            scholarId: uid,
-            scholarName,
-            studySession: study,
-            frontDeskSession: fd,
-            overlapMs: duration,
-            overlapStart: new Date(overlapStart).toISOString(),
-            overlapEnd: new Date(overlapEnd).toISOString(),
-          });
-        }
-      }
-    }
-  }
-
-  return result;
 }
 
 // ---------------------------------------------------------------------------

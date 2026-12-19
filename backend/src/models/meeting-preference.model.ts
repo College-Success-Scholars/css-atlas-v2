@@ -23,4 +23,4 @@ export interface MeetingPreferenceRow {
 }
 
 // Wire shapes are defined once, in the API contract.
-export type { MeetingPreferenceInput, MeetingPreferenceOutput } from "@css-atlas/shared/contracts/mentees";
+export type { MeetingPreferenceOutput } from "@css-atlas/shared/contracts/mentees";

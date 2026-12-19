@@ -60,7 +60,7 @@ export function computeWeekOptions(
 
 export type FormType = "WAHF" | "WPL" | "MCF"
 
-export type FormStatus = "done" | "pending" | "overdue" | "missed" | "incomplete"
+type FormStatus = "done" | "pending" | "overdue" | "missed" | "incomplete"
 
 export type FormStatusResult = {
   formType: FormType
@@ -88,7 +88,7 @@ export type McfMenteeOption = {
   submission: McfRow | null
 }
 
-export function findSubmissionsForCampusWeek<T extends { readonly created_at: string | null }>(
+function findSubmissionsForCampusWeek<T extends { readonly created_at: string | null }>(
   rows: readonly T[],
   weekNum: number,
 ): T[] {
@@ -107,7 +107,7 @@ export function findSubmissionForCampusWeek<T extends { readonly created_at: str
   return findSubmissionsForCampusWeek(rows, weekNum)[0] ?? null
 }
 
-export function latestSubmissionForCampusWeek<T extends { readonly created_at: string | null }>(
+function latestSubmissionForCampusWeek<T extends { readonly created_at: string | null }>(
   rows: readonly T[],
   weekNum: number,
 ): T | null {
@@ -123,7 +123,7 @@ export function countableMcfRequired(menteeCount: number | null | undefined): nu
   return Math.max(0, menteeCount ?? 0)
 }
 
-export function menteeDisplayName(
+function menteeDisplayName(
   firstName: string | null | undefined,
   lastName: string | null | undefined,
   fallback = "Unknown mentee",
@@ -131,7 +131,7 @@ export function menteeDisplayName(
   return [firstName, lastName].filter(Boolean).join(" ").trim() || fallback
 }
 
-export function mcfMenteeKey(row: Pick<McfRow, "id" | "mentee_uid" | "mentee_name">): string {
+function mcfMenteeKey(row: Pick<McfRow, "id" | "mentee_uid" | "mentee_name">): string {
   if (row.mentee_uid) return row.mentee_uid
   const named = row.mentee_name?.trim()
   if (named) return `name:${named}`
@@ -176,7 +176,7 @@ export function buildMcfMenteeOptions(
   return [...byKey.values()].sort((a, b) => a.menteeName.localeCompare(b.menteeName))
 }
 
-export function countDistinctMcfMentees(mcf: readonly McfRow[], weekNum: number): number {
+function countDistinctMcfMentees(mcf: readonly McfRow[], weekNum: number): number {
   const keys = new Set(findSubmissionsForCampusWeek(mcf, weekNum).map(mcfMenteeKey))
   return keys.size
 }
@@ -296,8 +296,6 @@ export function canBrowseMcf(result: FormStatusResult): boolean {
 // ---------------------------------------------------------------------------
 // Date formatting helpers
 // ---------------------------------------------------------------------------
-
-export { formatCampusWeekDateRange } from "@/lib/format/campus-week"
 
 export function formatSubmittedDay(createdAt: string): string {
   const d = new Date(createdAt)

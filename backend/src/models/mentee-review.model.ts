@@ -26,11 +26,8 @@ import type {
   SectionResult,
   SemesterCalendar,
   ShiftStatus,
-  TutoringSessionLine,
-  TutoringStatus,
   TutoringWeekSummary,
   WahfStatus,
-  WeekDescriptor,
   WeekPhase,
 } from "@css-atlas/shared/contracts/mentees";
 import type { ShiftSessionKind } from "./session-log.model.js";
@@ -42,17 +39,12 @@ export type { ShiftSessionKind } from "./session-log.model.js";
 // contract has their ISO-string twins (see services/mentee-review-wire.ts).
 export type {
   GradeBand,
-  GradeComparison,
-  GradesStatus,
   HourBand,
   MenteeReviewIdentity,
   SectionResult,
   SemesterCalendar,
   ShiftStatus,
-  TutoringSessionLine,
-  TutoringStatus,
   TutoringWeekSummary,
-  WahfStatus,
   WeekDescriptor,
   WeekPhase,
 } from "@css-atlas/shared/contracts/mentees";
@@ -118,7 +110,7 @@ export interface WahfEvidence {
   submission: { sourceId: string; submittedAt: Date } | null;
 }
 
-export interface TutoringReportInput {
+interface TutoringReportInput {
   reportId: string;
   /** Program-local session date (YYYY-MM-DD) or null when unavailable. */
   date: string | null;

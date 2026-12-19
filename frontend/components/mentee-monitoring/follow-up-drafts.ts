@@ -18,7 +18,7 @@ export const FRONT_DESK_FOLLOW_UP_CC = "cssfd@umd.edu";
 export const STUDY_FOLLOW_UP_CC = "css_ss@umd.edu";
 
 /** An "ended week" below this percent of target earns a draft. */
-export const HOURS_UNDER_TARGET_PERCENT = 90;
+const HOURS_UNDER_TARGET_PERCENT = 90;
 
 export type FollowUpReason = "front_desk" | "study_session" | "wahf";
 

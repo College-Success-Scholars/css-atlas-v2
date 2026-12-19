@@ -49,7 +49,7 @@ export type SaveMeetingPreferenceResult =
   | { ok: false; error: { code: "not_assigned" | "save_failed"; message: string } };
 
 /** Re-checked on every write: the caller must currently mentor this mentee. */
-export async function isMenteeAssignedToMentor(
+async function isMenteeAssignedToMentor(
   mentorId: string,
   menteeUid: string
 ): Promise<boolean> {

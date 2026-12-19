@@ -50,7 +50,7 @@ function requireDateOrUidLimit(options?: {
 // Supabase fetch
 // ---------------------------------------------------------------------------
 
-export async function fetchTrafficLogs(options?: {
+async function fetchTrafficLogs(options?: {
   startDate?: Date;
   endDate?: Date;
   scholarUids?: string[];
@@ -83,7 +83,7 @@ function isTrafficExit(row: TrafficRow): boolean {
   return (row.traffic_type ?? "").trim().toLowerCase() === "exit";
 }
 
-export function getTrafficSessions(rows: TrafficRow[]): TrafficSession[] {
+function getTrafficSessions(rows: TrafficRow[]): TrafficSession[] {
   const byUid = new Map<string, TrafficRow[]>();
   for (const row of rows) {
     const uid = row.uid ?? "";
@@ -131,7 +131,7 @@ export function getTrafficSessions(rows: TrafficRow[]): TrafficSession[] {
  * Entries that fall in the campus week. Weeks are contiguous Eastern days, so
  * the week's bounds are computed once instead of the week of every row.
  */
-export function getEntryCountByWeek(rows: TrafficRow[], weekNumber: number): number {
+function getEntryCountByWeek(rows: TrafficRow[], weekNumber: number): number {
   const range = campusWeekToDateRange(weekNumber);
   if (!range) return 0;
   const startMs = range.startDate.getTime();

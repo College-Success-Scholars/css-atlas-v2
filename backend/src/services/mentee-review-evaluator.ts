@@ -133,7 +133,7 @@ export function hourBandForPercent(percent: number): HourBand {
   return "red";
 }
 
-export function gradeBandForPercent(percent: number): GradeBand {
+function gradeBandForPercent(percent: number): GradeBand {
   if (percent >= GRADE_BAND_GREEN_MIN_PERCENT) return "green";
   if (percent >= GRADE_BAND_NEUTRAL_MIN_PERCENT) return "neutral";
   if (percent >= GRADE_BAND_ORANGE_MIN_PERCENT) return "orange";
@@ -141,7 +141,7 @@ export function gradeBandForPercent(percent: number): GradeBand {
 }
 
 /** One-decimal display value of a duration in hours. */
-export function displayHoursFor(loggedMs: number): number {
+function displayHoursFor(loggedMs: number): number {
   const factor = 10 ** HOUR_DISPLAY_DECIMALS;
   return Math.round((loggedMs / MS_PER_HOUR) * factor) / factor;
 }
@@ -209,7 +209,7 @@ function classifyShift(
   };
 }
 
-export function evaluateHours(params: {
+function evaluateHours(params: {
   kind: ShiftSessionKind;
   targetMinutes: number | null;
   shifts: ScheduledShiftInput[];

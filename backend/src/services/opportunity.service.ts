@@ -72,7 +72,7 @@ const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const NO_RELEVANCE = { score: 0, reasons: [], exploration: false, gated: false } as const;
 
 /** A row as the board shows it to `userId` at `asOf`; `today` is asOf's "YYYY-MM-DD" in Eastern time. */
-export function toOpportunity(row: ListedRow, userId: string, today: string, asOf: Date): Opportunity {
+function toOpportunity(row: ListedRow, userId: string, today: string, asOf: Date): Opportunity {
   const age = asOf.getTime() - Date.parse(row.created_at);
   return {
     id: row.id,
@@ -114,7 +114,7 @@ export const EMPTY_PREFERENCES: OpportunityPreferences = {
 
 type PreferencesRow = Database["public"]["Tables"]["opportunity_preferences"]["Row"];
 
-export function toPreferences(row: PreferencesRow | null): OpportunityPreferences {
+function toPreferences(row: PreferencesRow | null): OpportunityPreferences {
   if (!row) return EMPTY_PREFERENCES;
   return {
     industries: row.industries.flatMap((industry) => oneOf(INDUSTRY_IDS, industry) ?? []),

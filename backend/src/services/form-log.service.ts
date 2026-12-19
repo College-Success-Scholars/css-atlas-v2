@@ -24,14 +24,13 @@
  */
 import { getSupabaseClient } from "../supabase/client.js";
 import { isLate, type RequiredForm } from "@css-atlas/shared/form-status";
-import { campusWeekToDateRange, dateToCampusWeek, getWeekFetchEnd, ONE_DAY_MS } from "./time.service.js";
+import { campusWeekToDateRange, getWeekFetchEnd } from "./time.service.js";
 import type {
   McfFormLogRow,
   WahfFormLogRow,
   WplFormLogRow,
   FormLogRowWithLate,
   RecentFormSubmission,
-  TeamLeaderNameRecord,
   TeamLeaderFormStatsRow,
 } from "../models/form-log.model.js";
 import type { ProfilesRow } from "../models/user.model.js";
@@ -50,61 +49,10 @@ function markFormLogsLate<T extends { created_at: string | null }>(
 }
 
 // ---------------------------------------------------------------------------
-// Name matching (pure)
-// ---------------------------------------------------------------------------
-
-export function normalizeName(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[,.]/g, " ").replace(/\s+/g, " ").trim();
-}
-
-export function nameVariants(s: string): string[] {
-  const n = normalizeName(s);
-  const out = [n];
-  const parts = n.split(",").map((p) => p.trim()).filter(Boolean);
-  if (parts.length === 2) {
-    const reversed = [parts[1], parts[0]].join(" ");
-    if (reversed !== n) out.push(reversed);
-  }
-  return out;
-}
-
-export function nameTokens(s: string): Set<string> {
-  return new Set(normalizeName(s).split(" ").filter(Boolean));
-}
-
-export function findTeamLeaderUidByFuzzyName(
-  name: string,
-  teamLeaders: TeamLeaderNameRecord[]
-): string | null {
-  const trimmed = name.trim();
-  if (!trimmed) return null;
-  const inputTokens = nameTokens(trimmed);
-  let bestUid: string | null = null;
-  let bestScore = 0;
-  for (const u of teamLeaders) {
-    const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
-    if (!full) continue;
-    const fullNorm = normalizeName(full);
-    for (const variant of nameVariants(trimmed)) {
-      if (fullNorm === variant) return u.uid;
-    }
-    const tlTokens = nameTokens(full);
-    const intersection = [...inputTokens].filter((t) => tlTokens.has(t)).length;
-    const union = new Set([...inputTokens, ...tlTokens]).size;
-    const score = union > 0 ? intersection / union : 0;
-    if (score > bestScore && score >= 0.4) {
-      bestScore = score;
-      bestUid = u.uid;
-    }
-  }
-  return bestUid;
-}
-
-// ---------------------------------------------------------------------------
 // Supabase fetch — MCF
 // ---------------------------------------------------------------------------
 
-export async function getMcfFormLogsForWeek(weekNum: number): Promise<McfFormLogRow[]> {
+async function getMcfFormLogsForWeek(weekNum: number): Promise<McfFormLogRow[]> {
   const range = campusWeekToDateRange(weekNum);
   if (!range) return [];
   const supabase = getSupabaseClient();
@@ -132,7 +80,7 @@ export async function getMcfFormLogsByUid(uid: string): Promise<McfFormLogRow[]>
 // Supabase fetch — WAHF
 // ---------------------------------------------------------------------------
 
-export async function getWhafFormLogsForWeek(weekNum: number): Promise<WahfFormLogRow[]> {
+async function getWhafFormLogsForWeek(weekNum: number): Promise<WahfFormLogRow[]> {
   const range = campusWeekToDateRange(weekNum);
   if (!range) return [];
   const supabase = getSupabaseClient();
@@ -160,7 +108,7 @@ export async function getWhafFormLogsByUid(uid: string): Promise<WahfFormLogRow[
 // Supabase fetch — WPL
 // ---------------------------------------------------------------------------
 
-export async function getWplFormLogsForWeek(weekNum: number): Promise<WplFormLogRow[]> {
+async function getWplFormLogsForWeek(weekNum: number): Promise<WplFormLogRow[]> {
   const range = campusWeekToDateRange(weekNum);
   if (!range) return [];
   const supabase = getSupabaseClient();
@@ -362,7 +310,7 @@ export async function getWplFormLogById(id: number): Promise<WplFormLogRow | nul
 // Recent form submissions
 // ---------------------------------------------------------------------------
 
-export function scholarUidFromProfile(profile: ProfilesRow | null): string | null {
+function scholarUidFromProfile(profile: ProfilesRow | null): string | null {
   const id = profile?.student_id;
   if (typeof id === "string" && id.trim() !== "") return id.trim();
   return null;
@@ -386,7 +334,7 @@ function mapWhafRow(row: WahfFormLogRow): RecentFormSubmission {
 }
 
 /** Scholar home: WAHF id + timestamp only — no grades or team-leader form payloads. */
-export function mapWhafSummaryRow(row: WahfFormLogRow): RecentFormSubmission {
+function mapWhafSummaryRow(row: WahfFormLogRow): RecentFormSubmission {
   return {
     id: `WAHF-${row.id}`,
     formType: "WAHF",

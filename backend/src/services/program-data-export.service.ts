@@ -57,7 +57,7 @@ export const listSemesters = (): Effect.Effect<SemesterSummary[]> =>
  * The semester's window: from its first day to the end of its last day, in
  * Eastern time. Timestamps compare as ISO instants, date columns as dates.
  */
-export interface SemesterWindow {
+interface SemesterWindow {
   semesterId: number;
   startDate: string;
   endDate: string;
@@ -65,7 +65,7 @@ export interface SemesterWindow {
   endsBefore: string;
 }
 
-export function semesterWindow(row: Pick<SemesterRow, "id" | "start_date" | "end_date">): SemesterWindow {
+function semesterWindow(row: Pick<SemesterRow, "id" | "start_date" | "end_date">): SemesterWindow {
   return {
     semesterId: row.id,
     startDate: row.start_date,
@@ -93,7 +93,7 @@ interface Source {
 }
 
 /** Every source in the export, in README order. */
-export const SOURCES: readonly Source[] = [
+const SOURCES: readonly Source[] = [
   {
     file: "roster.csv",
     table: "user_roster",
@@ -294,7 +294,7 @@ async function readTutoringSessionScholars(sessionIds: string[]): Promise<Row[]>
   return rows;
 }
 
-export function exportFilename(semesterName: string, asOf: Date): string {
+function exportFilename(semesterName: string, asOf: Date): string {
   const slug = semesterName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `css-program-health-${slug || "semester"}-${easternIsoDate(asOf)}.zip`;
 }

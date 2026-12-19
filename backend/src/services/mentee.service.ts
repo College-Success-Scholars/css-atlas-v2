@@ -183,8 +183,3 @@ export async function getMenteeByUid(menteeUid: string): Promise<MenteeRow | nul
   const row = data?.[0];
   return row ? mapMenteeRow(row as Record<string, unknown>) : null;
 }
-
-/** @deprecated Use getMenteesByMentorKey */
-export async function getMyMentees(mentorId: string): Promise<MenteeRow[]> {
-  return getMenteesByMentorKey(mentorId);
-}

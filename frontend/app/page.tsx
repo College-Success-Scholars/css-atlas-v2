@@ -17,7 +17,6 @@
 import { redirect } from "next/navigation";
 import { getMe } from "@css-atlas/shared/contracts/auth";
 import { callEndpoint } from "@/lib/server/api-client";
-import { LandingHeader } from "@/components/marketing/landing-header";
 import { LandingHero } from "@/components/marketing/landing-hero";
 import { LandingFeatureCards } from "@/components/marketing/landing-feature-cards";
 
