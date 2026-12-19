@@ -39,7 +39,6 @@ import tutorReportRoutes from "./routes/tutor-report-log.routes.js";
 import assignmentRoutes from "./routes/assignment.routes.js";
 import opportunityRoutes from "./routes/opportunity.routes.js";
 import tutoringRoutes from "./routes/tutoring.routes.js";
-import eventRoutes from "./routes/event.routes.js";
 import attendanceRoutes from "./routes/attendance.routes.js";
 import hoursBenchmarkRoutes from "./routes/hours-benchmark.routes.js";
 import metricsRoutes from "./routes/metrics.routes.js";
@@ -47,6 +46,7 @@ import programDataRoutes from "./routes/program-data.routes.js";
 import scheduleRoutes from "./routes/schedule.routes.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { errorHandler } from "./http/error-handler.js";
+import { atlasApiRouter } from "./http/atlas-api.js";
 
 // CORS: accepts comma-separated origins via CORS_ORIGIN env var
 // e.g. "https://cssatlas.org,https://<frontend>.up.railway.app"
@@ -66,6 +66,8 @@ app.get("/", (_req, res) => {
   res.json({ message: "CSS Atlas API" });
 });
 
+// The redesigned API (@css-atlas/shared/api/atlas); legacy routers below until each is migrated.
+app.use(atlasApiRouter());
 app.use(devRoutes);
 app.use(memoRoutes);
 app.use(authRoutes);
@@ -78,7 +80,6 @@ app.use(tutorReportRoutes);
 app.use(assignmentRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/assignments
 app.use(opportunityRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/opportunities
 app.use(tutoringRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/tutoring
-app.use(eventRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/events
 app.use(attendanceRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/attendance
 app.use(hoursBenchmarkRoutes);
 app.use(metricsRoutes); // contract-backed: paths come from @css-atlas/shared/contracts/metrics

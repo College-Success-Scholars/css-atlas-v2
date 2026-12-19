@@ -65,16 +65,32 @@ function readProfileWithRoster(supabase: ReturnType<typeof getSupabaseClient>, u
     .maybeSingle());
 }
 
-async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
-  const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) return false;
-  const token = header.slice(7);
+/** Who a verified token belongs to: the auth user and their effective profile. */
+export interface Authenticated {
+  authUser: { id: string; email?: string };
+  profile: ProfilesRow | null;
+  realProfile: ProfilesRow | null;
+  activeTestProfileId: string | null;
+  isActingAsTestProfile: boolean;
+}
+
+/**
+ * Verify a bearer token and load the caller's profile. Null when the token is
+ * missing or invalid. Must run inside runWithToken(token) so the profile read
+ * is authorized by the same token (RLS). Shared by the Express role gates and
+ * the AtlasApi Authentication middleware (api/authentication.ts).
+ */
+export async function authenticateToken(
+  token: string,
+  headers: Record<string, string | string[] | undefined>,
+): Promise<Authenticated | null> {
+  if (!token) return null;
 
   let authSupabase;
   try {
     authSupabase = getSupabaseAuthClient();
   } catch {
-    return false;
+    return null;
   }
 
   // The profile read below is authorized by the same token (RLS), so it runs
@@ -89,11 +105,8 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
   // signature locally against the cached JWKS; with the legacy shared secret
   // it falls back to a getUser round trip to Supabase Auth.
   const { data, error } = await authSupabase.auth.getClaims(token);
-  if (error || !data?.claims.sub) return false;
+  if (error || !data?.claims.sub) return null;
   const user = { id: data.claims.sub, email: data.claims.email };
-
-  // Store token so downstream services can create user-scoped clients
-  req.accessToken = token;
 
   // Fetch profile using the user's own token (RLS applies). Prefer the roster
   // embed for mergeProfileWithRoster, but fall back to profiles-only when the
@@ -119,16 +132,27 @@ async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
   }
 
   const merged = profile ? mergeProfileWithRoster(profile) : null;
-
-  req.authUser = { id: user.id, email: user.email };
-  req.realProfile = merged;
   recordActiveUser(user.id, new Date());
 
-  const effective = await resolveEffectiveProfile(req.headers, merged);
-  req.profile = effective.profile;
-  req.activeTestProfileId = effective.activeTestProfileId;
-  req.isActingAsTestProfile = effective.isActingAsTestProfile;
+  const effective = await resolveEffectiveProfile(headers, merged);
+  return {
+    authUser: { id: user.id, email: user.email },
+    realProfile: merged,
+    profile: effective.profile,
+    activeTestProfileId: effective.activeTestProfileId,
+    isActingAsTestProfile: effective.isActingAsTestProfile,
+  };
+}
 
+async function authenticate(req: AuthenticatedRequest): Promise<boolean> {
+  const header = req.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return false;
+  const token = header.slice(7);
+  const result = await authenticateToken(token, req.headers);
+  if (!result) return false;
+  // Store token so downstream services can create user-scoped clients
+  req.accessToken = token;
+  Object.assign(req, result);
   return true;
 }
 

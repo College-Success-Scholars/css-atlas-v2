@@ -11,12 +11,10 @@ import { loadComingUp, loadUpcomingCalendar } from "@/components/events/load-com
 import { canAccessWeeklyMemo } from "@/lib/auth"
 import { getCurrentProfile } from "@/lib/server/queries"
 
-const EVENTS_DAYS = 90
-
 export default async function EventsPage() {
-  void loadUpcomingCalendar(EVENTS_DAYS)
+  void loadUpcomingCalendar()
   const profile = await getCurrentProfile()
-  const { items } = await loadComingUp({ days: EVENTS_DAYS, includeAssignments: canAccessWeeklyMemo(profile) })
+  const { items } = await loadComingUp({ includeAssignments: canAccessWeeklyMemo(profile) })
 
   return (
     <div className="space-y-6">

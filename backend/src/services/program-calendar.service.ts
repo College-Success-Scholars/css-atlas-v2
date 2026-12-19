@@ -2,9 +2,9 @@
  * @file program-calendar.service.ts
  * @module backend/services
  *
- * Upcoming events from the program's public Google Calendar. Contract:
- * @css-atlas/shared/contracts/events. The calendar is the single source of
- * truth: Atlas reads its public iCal feed and stores nothing.
+ * Program events from the program's public Google Calendar, served as
+ * /api/events (@css-atlas/shared/api/events). The calendar is the single
+ * source of truth: Atlas reads its public iCal feed and stores nothing.
  *
  * ## Responsibilities
  * - Fetch the public iCal feed, cached for a few minutes
@@ -16,7 +16,9 @@
 import { Effect } from "effect";
 import ICAL from "ical.js";
 import { ONE_DAY_MS, parseEasternDate } from "@css-atlas/shared/eastern-time";
-import type { UpcomingEvent } from "@css-atlas/shared/contracts/events";
+import { DEFAULT_EVENT_WINDOW_DAYS, type Event } from "@css-atlas/shared/api/events";
+import { pageOf, type Page, type PageRequest } from "@css-atlas/shared/api/list";
+import { ValidationFailed } from "@css-atlas/shared/api/problems";
 import { CurrentCaller } from "../context/current-caller.js";
 
 /** The program's public Google Calendar ("Calendar ID" in its Google Calendar settings). */
@@ -53,7 +55,7 @@ function toInstant(time: ICAL.Time): Date {
  * Occurrences that have not ended by `from` and start before `to`, soonest
  * first. Cancelled events and cancelled occurrences are left out.
  */
-export function parseUpcomingEvents(ics: string, from: Date, to: Date): UpcomingEvent[] {
+export function parseEvents(ics: string, from: Date, to: Date): Event[] {
   const calendar = new ICAL.Component(ICAL.parse(ics));
   for (const timezone of calendar.getAllSubcomponents("vtimezone")) {
     ICAL.TimezoneService.register(timezone);
@@ -66,7 +68,7 @@ export function parseUpcomingEvents(ics: string, from: Date, to: Date): Upcoming
     exceptionsByUid.set(event.uid, [...(exceptionsByUid.get(event.uid) ?? []), event]);
   }
 
-  const events: UpcomingEvent[] = [];
+  const events: Event[] = [];
   const add = (item: ICAL.Event, start: ICAL.Time, end: ICAL.Time | null) => {
     if (item.component.getFirstPropertyValue("status") === "CANCELLED") return;
     const startsAt = toInstant(start);
@@ -75,9 +77,9 @@ export function parseUpcomingEvents(ics: string, from: Date, to: Date): Upcoming
     events.push({
       id: `${item.uid}/${startsAt.toISOString()}`,
       title: textOrNull(item.summary) ?? "Untitled event",
-      starts_at: startsAt.toISOString(),
-      ends_at: endsAt ? endsAt.toISOString() : null,
-      all_day: start.isDate,
+      startTime: startsAt.toISOString(),
+      endTime: endsAt ? endsAt.toISOString() : null,
+      allDay: start.isDate,
       location: textOrNull(item.location),
       link: firstLink(item.description, item.location),
     });
@@ -100,7 +102,7 @@ export function parseUpcomingEvents(ics: string, from: Date, to: Date): Upcoming
     }
   }
 
-  return events.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return events.sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
 let cachedFeed: { fetchedAt: number; ics: string } | null = null;
@@ -116,13 +118,24 @@ const readFeed = (asOf: Date): Effect.Effect<string | null> =>
     return cachedFeed?.ics ?? null;
   });
 
-/** Upcoming calendar events for the next `days` days. Empty if the calendar can't be read. */
-export const listUpcomingEvents = (
-  days: number,
-): Effect.Effect<{ events: UpcomingEvent[]; until: string }, never, CurrentCaller> =>
+/**
+ * Events overlapping [since, until), soonest first. `since` defaults to the
+ * request time and `until` to DEFAULT_EVENT_WINDOW_DAYS later. Empty if the
+ * calendar can't be read.
+ */
+export const listEvents = (
+  request: PageRequest & { readonly since?: Date; readonly until?: Date },
+): Effect.Effect<Page<Event>, ValidationFailed, CurrentCaller> =>
   Effect.gen(function* () {
     const { asOf } = yield* CurrentCaller;
-    const until = new Date(asOf.getTime() + days * ONE_DAY_MS);
+    const since = request.since ?? asOf;
+    const until = request.until ?? new Date(since.getTime() + DEFAULT_EVENT_WINDOW_DAYS * ONE_DAY_MS);
+    if (since >= until) {
+      return yield* new ValidationFailed({
+        detail: "since must be before until.",
+        errors: [{ path: ["query", "until"], message: "must be after since" }],
+      });
+    }
     const ics = yield* readFeed(asOf);
-    return { events: ics ? parseUpcomingEvents(ics, asOf, until) : [], until: until.toISOString() };
+    return yield* pageOf(ics ? parseEvents(ics, since, until) : [], request);
   });

@@ -17,18 +17,7 @@
  */
 
 /** Profile / merged API shape. `student_id` matches Postgres `text` (see database.types). */
-export type ProfilesRow = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  full_name: string | null;
-  program_role: string | null;
-  app_role?: string | null;
-  teams: string[] | null;
-  emails: string[] | null;
-  student_id: string | null;
-  [key: string]: unknown;
-};
+export type { CallerProfile as ProfilesRow } from "@css-atlas/shared/api/current-caller";
 
 // auth.middleware.ts reaches this file before any other backend code that uses `effect`.
 // Loading domain-error first makes the type checker keep the backend's copy of `effect`

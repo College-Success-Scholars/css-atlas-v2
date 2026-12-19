@@ -7,7 +7,7 @@ npm test
 
 ## Endpoints
 
-Describe an endpoint once in `shared/contracts/<domain>.ts`, bind it with `implement()` in the controller, and call it from the frontend with `callEndpoint()`. New services return `Effect.Effect<Output, DomainError, CurrentCaller>`. Copy `shared/contracts/attendance.ts`, `backend/src/controllers/attendance-week.controller.ts` and `upsertExcuse` in `backend/src/services/attendance-week.service.ts`.
+New endpoints go in AtlasApi (`shared/api/atlas.ts`), following the API design guide: plural kebab-case collections, standard methods, `/x/:id::verb` custom methods, `{ items, nextPageToken }` lists, errors from `shared/api/problems.ts`, and a row in `shared/api/policy.ts`. Implement the group with `HttpApiBuilder.group`, provide it in `backend/src/http/atlas-api.ts`, and call it from the frontend with `callApi()`. Copy `shared/api/events.ts` and `backend/src/controllers/event.controller.ts`. `shared/contracts/` is legacy: move routes out of it, never add to it.
 
 ## Database
 

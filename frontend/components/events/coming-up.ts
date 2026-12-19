@@ -9,7 +9,7 @@
  */
 import { EASTERN_TIMEZONE, parseEasternDate } from "@css-atlas/shared/eastern-time"
 import type { Assignment } from "@css-atlas/shared/contracts/assignments"
-import type { UpcomingEvent } from "@css-atlas/shared/contracts/events"
+import type { Event as CalendarEvent } from "@css-atlas/shared/api/events"
 import { formatDueDate } from "@/components/assignments/format"
 
 export type ComingUpItem = {
@@ -41,23 +41,21 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 })
 
 /** "Thu, Dec 10 · 6:00 PM – 8:00 PM", or "Sat, Dec 12 · All day". Program time zone. */
-export function formatEventWhen(event: Pick<UpcomingEvent, "starts_at" | "ends_at" | "all_day">): string {
-  const start = new Date(event.starts_at)
+export function formatEventWhen(event: Pick<CalendarEvent, "startTime" | "endTime" | "allDay">): string {
+  const start = new Date(event.startTime)
   const day = dayFormat.format(start)
-  if (event.all_day) return `${day} · All day`
+  if (event.allDay) return `${day} · All day`
   const startTime = timeFormat.format(start)
-  return event.ends_at ? `${day} · ${startTime} – ${timeFormat.format(new Date(event.ends_at))}` : `${day} · ${startTime}`
+  return event.endTime ? `${day} · ${startTime} – ${timeFormat.format(new Date(event.endTime))}` : `${day} · ${startTime}`
 }
 
 /**
  * Events and open assignments, soonest first. Assignments count only when they
- * are the caller's, not done, not past due, and due before `until` (the end of
- * the events' window, ISO), so both lists cover the same days.
+ * are the caller's, not done, not past due, and have a due date.
  */
 export function buildComingUp(
-  events: readonly UpcomingEvent[],
+  events: readonly CalendarEvent[],
   assignments: readonly Assignment[],
-  until: string,
 ): ComingUpItem[] {
   const open = assignments.filter(
     (assignment): assignment is Assignment & { due_date: string } =>
@@ -76,12 +74,12 @@ export function buildComingUp(
       location: event.location,
       href: assignment?.form_url ?? event.link,
       rsvpBy: assignment ? formatDueDate(assignment.due_date) : null,
-      sortKey: event.starts_at,
+      sortKey: event.startTime,
     }
   })
 
   const assignmentItems = open
-    .filter((assignment) => !matched.has(assignment.id) && parseEasternDate(assignment.due_date).toISOString() < until)
+    .filter((assignment) => !matched.has(assignment.id))
     .map((assignment): ComingUpItem => ({
       key: `assignment:${assignment.id}`,
       title: assignment.title,

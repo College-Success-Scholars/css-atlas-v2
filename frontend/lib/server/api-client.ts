@@ -11,7 +11,7 @@
  * - getAccessToken(): extract JWT from @supabase/ssr chunked auth cookies
  * - callEndpoint(contract, request): the only way server code calls the backend; types come from the contract
  * - backendDownload(path): authenticated binary GET (no JSON unwrap)
- * - callEndpoint(contract, request): typed call to a contract-backed endpoint (preferred)
+ * - callApi(call): typed call to the redesigned API (@css-atlas/shared/api/atlas); replaces callEndpoint as routes move
  *
  * ## What belongs here
  * - The low-level server-side authenticated fetch infrastructure
@@ -23,6 +23,10 @@
  */
 import "server-only";
 import { cookies } from "next/headers";
+import { Effect, Layer } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
+import { AtlasApi } from "@css-atlas/shared/api/atlas";
 import {
   buildBackendRequestUrl,
   DEFAULT_LOCAL_BACKEND_URL,
@@ -215,4 +219,42 @@ async function backendDownload(path: string): Promise<Response> {
 
   logApiResponse("server", "GET", requestUrl, res.status, durationMs);
   return res;
+}
+
+export type AtlasClient = HttpApiClient.ForApi<typeof AtlasApi>;
+
+/** The `detail` or `title` of a problem response, else the error's own message. */
+function describeFailure(error: unknown): string {
+  if (error && typeof error === "object") {
+    const problem = error as { detail?: unknown; title?: unknown; message?: unknown };
+    for (const text of [problem.detail, problem.title, problem.message]) if (typeof text === "string" && text) return text;
+  }
+  return String(error);
+}
+
+/**
+ * Call the redesigned API with a client derived from AtlasApi, so paths,
+ * inputs and outputs come from @css-atlas/shared/api and nothing is restated.
+ * A problem response rejects with an Error carrying its `detail`.
+ *
+ *   const { items } = await callApi((api) => api.events.list({ query: { until } }))
+ */
+export async function callApi<A, E>(call: (api: AtlasClient) => Effect.Effect<A, E>): Promise<A> {
+  const token = await getAccessToken();
+  const devActiveProfile = (await cookies()).get(DEV_ACTIVE_PROFILE_COOKIE)?.value ?? null;
+  const headers: Record<string, string> = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(devActiveProfile ? { [DEV_ACTIVE_PROFILE_HEADER]: devActiveProfile } : {}),
+  };
+  const program = HttpApiClient.make(AtlasApi, {
+    baseUrl: BACKEND_URL.replace(/\/+$/, ""),
+    transformClient: HttpClient.mapRequest(HttpClientRequest.setHeaders(headers)),
+  }).pipe(
+    Effect.flatMap(call),
+    Effect.mapError((error) => new Error(describeFailure(error))),
+    Effect.provide(
+      Layer.merge(FetchHttpClient.layer, Layer.succeed(FetchHttpClient.RequestInit, { cache: "no-store" })),
+    ),
+  );
+  return Effect.runPromise(program);
 }
