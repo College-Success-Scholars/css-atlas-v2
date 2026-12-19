@@ -6,5 +6,4 @@ export {
   DataTable as ScholarDataTable,
   CollapsibleTableSection,
   type DataTableColumn as ScholarDataTableColumn,
-  type DataTableColumnConfig as ScholarDataTableColumnConfig,
 } from "./data-table";

@@ -15,13 +15,13 @@
  * - Component logic
  */
 /** Normalize pathname for comparisons (trailing slash, empty). */
-export function normalizePath(p: string): string {
+function normalizePath(p: string): string {
   const t = p.replace(/\/$/, "")
   return t === "" ? "/" : t
 }
 
 /** Longest matching sub-URL for nested sidebar items (exact or prefix). */
-export function getActiveSubUrl(
+function getActiveSubUrl(
   pathname: string,
   subItems: { url: string }[]
 ): string | null {

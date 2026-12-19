@@ -52,14 +52,6 @@ export const getMe = endpoint({
   output: currentUser,
 });
 
-/** The caller's own `profiles` row. */
-export const getProfile = endpoint({
-  method: "GET",
-  path: "/api/auth/profile",
-  access: "authenticated",
-  output: profileRecord,
-});
-
 /** Create the caller's own scholar profile. Needs a UMD email and no existing profile. */
 export const createProfile = endpoint({
   method: "POST",
@@ -68,15 +60,4 @@ export const createProfile = endpoint({
   status: 201,
   body: createProfileInput,
   output: profileRecord,
-});
-
-/**
- * The active semester row. Use sparingly: prefer the shared campus calendar
- * for week bounds, and this for historical data or the `semesters` row itself.
- */
-export const getSemester = endpoint({
-  method: "GET",
-  path: "/api/auth/semester",
-  access: "authenticated",
-  output: activeSemesterRow,
 });

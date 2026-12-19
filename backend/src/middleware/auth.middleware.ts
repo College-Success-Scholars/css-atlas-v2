@@ -20,11 +20,9 @@
  */
 import type { NextFunction, Request, Response } from "express";
 import {
-  canAccessRequestedScholarId,
   hasRoleAtLeast,
   isDeveloperProfile,
   mergeProfileWithRoster,
-  parseRequestedScholarId,
 } from "@css-atlas/shared/auth";
 import type { ProfilesRow } from "../models/user.model.js";
 import { getSupabaseAuthClient, getSupabaseClient, runWithToken } from "../supabase/client.js";

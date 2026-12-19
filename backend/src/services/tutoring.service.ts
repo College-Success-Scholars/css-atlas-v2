@@ -53,7 +53,7 @@ type AvailabilityRow = Tables["tutoring_availability"]["Row"];
 // ---------------------------------------------------------------------------
 
 /** Who the caller is, decided once from their profile. */
-export type TutoringRole =
+type TutoringRole =
   | { readonly kind: "manager" }
   | { readonly kind: "viewer" }
   | { readonly kind: "tutor"; readonly tutorId: string }

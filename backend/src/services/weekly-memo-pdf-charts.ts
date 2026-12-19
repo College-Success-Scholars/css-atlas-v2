@@ -219,7 +219,7 @@ const HEAT_HOURS = 14;
 const HEAT_WIDTH = 640;
 const HEAT_HEIGHT = 300;
 const HEAT_PAD = { top: 22, right: 12, bottom: 32, left: 44 };
-export const PRINT_TRAFFIC_HEAT_SLOT_MINUTES = 60;
+const PRINT_TRAFFIC_HEAT_SLOT_MINUTES = 60;
 
 function hexRgb(hex: string): [number, number, number] {
   const value = hex.replace("#", "");

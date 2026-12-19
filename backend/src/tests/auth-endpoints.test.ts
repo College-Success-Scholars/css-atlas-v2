@@ -3,13 +3,10 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const profiles = vi.hoisted(() => ({ getProfileById: vi.fn(), createOwnProfile: vi.fn() }));
-const semesters = vi.hoisted(() => ({ getActiveSemesterRow: vi.fn() }));
 
 vi.mock("../services/profile.service.js", () => profiles);
-vi.mock("../services/semester.service.js", () => semesters);
 
 import { authEndpoints } from "../controllers/auth.controller.js";
-import { semesterEndpoints } from "../controllers/semester.controller.js";
 import { errorHandler } from "../http/error-handler.js";
 
 interface FakeSignIn {
@@ -34,7 +31,7 @@ function appFor(signIn: FakeSignIn = {}) {
     });
     next();
   });
-  for (const { contract, handle } of [...authEndpoints, ...semesterEndpoints]) {
+  for (const { contract, handle } of authEndpoints) {
     api[contract.method.toLowerCase() as "get" | "post"](contract.path, handle);
   }
   api.use(errorHandler);
@@ -69,22 +66,6 @@ describe("GET /api/auth/me", () => {
       activeTestProfileId: "p-1",
       isActingAsTestProfile: true,
     });
-  });
-});
-
-describe("GET /api/auth/profile", () => {
-  it("returns the caller's own row", async () => {
-    profiles.getProfileById.mockResolvedValue({ id: "u-1", first_name: "Ada" });
-    const res = await request(appFor()).get("/api/auth/profile");
-    expect(profiles.getProfileById).toHaveBeenCalledWith("u-1");
-    expect(res.body).toEqual({ data: { id: "u-1", first_name: "Ada" } });
-  });
-
-  it("answers 404 when there is no row yet", async () => {
-    profiles.getProfileById.mockResolvedValue(null);
-    const res = await request(appFor()).get("/api/auth/profile");
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: "Profile not found" });
   });
 });
 
@@ -137,20 +118,5 @@ describe("POST /api/auth/profile", () => {
     const res = await request(appFor()).post("/api/auth/profile").send({ ...body, ...patch });
     expect(res.status).toBe(400);
     expect(profiles.createOwnProfile).not.toHaveBeenCalled();
-  });
-});
-
-describe("GET /api/auth/semester", () => {
-  it("returns the active semester row", async () => {
-    const row = { id: 3, iso_week_offset: null, start_date: "2026-08-31", end_date: "2026-12-18" };
-    semesters.getActiveSemesterRow.mockResolvedValue(row);
-    const res = await request(appFor()).get("/api/auth/semester");
-    expect(res.body).toEqual({ data: row });
-  });
-
-  it("is a 500 when no semester is active", async () => {
-    semesters.getActiveSemesterRow.mockResolvedValue(null);
-    const res = await request(appFor()).get("/api/auth/semester");
-    expect(res.status).toBe(500);
   });
 });

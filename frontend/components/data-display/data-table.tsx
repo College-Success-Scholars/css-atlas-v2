@@ -56,7 +56,7 @@ export interface DataTableColumn<T> {
 }
 
 /** Config for nameColumn / uidColumn shorthand. */
-export interface DataTableColumnConfig<T> {
+interface DataTableColumnConfig<T> {
   header?: string;
   field: keyof T;
   fallbackField?: keyof T;

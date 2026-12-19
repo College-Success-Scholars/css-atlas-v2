@@ -3,13 +3,8 @@ import type { RecipientReason, RenderedNotification } from "../notification.type
 const TZ = "America/New_York";
 const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
 const dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
-export const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const firstName = (full: string) => esc(full.split(" ")[0] ?? full);
-export function pick<T>(items: readonly T[], seed: string): T {
-  let hash = 0;
-  for (const character of seed) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return items[hash % items.length]!;
-}
 function parts(iso: string) {
   const values = clockFormat.formatToParts(new Date(iso));
   const get = (type: string) => values.find((part) => part.type === type)?.value ?? "";

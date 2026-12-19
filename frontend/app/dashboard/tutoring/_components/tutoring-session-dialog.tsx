@@ -19,8 +19,6 @@ import {
   tutoringSessionSummary,
 } from "./tutoring-display";
 
-export { tutoringSessionTimeLabel } from "./tutoring-display";
-
 export type TutoringSessionDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;

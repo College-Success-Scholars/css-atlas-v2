@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import type { MenteeRow } from "@css-atlas/shared/contracts/mentees"
 
 import type { WahfFormLogRow, McfFormLogRow, WplFormLogRow } from "@css-atlas/shared/contracts/form-logs"
-import type { AttendanceForUids } from "@css-atlas/shared/contracts/attendance"
 
 export type WahfRow = WahfFormLogRow
 export type McfRow = McfFormLogRow

@@ -1,7 +1,5 @@
 import type { NotificationEvent, RecipientReason, RenderedNotification } from "../notification.types.js";
-import { dayLabel, fallbackNote, firstName, pick, scholarUrl, teamEmail, timeOf, timeRange, toNotification } from "./format.js";
-
-const OPENERS = ["Heads up"] as const;
+import { dayLabel, fallbackNote, firstName, scholarUrl, teamEmail, timeOf, timeRange, toNotification } from "./format.js";
 export function renderMissedSessionMessage(event: NotificationEvent, scholarName: string, reason?: RecipientReason): RenderedNotification {
   const first = firstName(scholarName), isFrontDesk = event.sessionKind === "front_desk";
   const place = isFrontDesk ? "the front desk" : "study session", shift = isFrontDesk ? "front desk shift" : "study session";

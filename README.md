@@ -131,16 +131,6 @@ Dockerfile.*   Production images for frontend, API, and notification jobs
 
 **Where should I start as a new contributor?** Follow [Day 0 setup](docs-legacy/dev/onboarding/day-0-setup.md), then the [golden path for a first PR](docs-legacy/dev/onboarding/golden-path-first-pr.md).
 
-**How do I preview the documentation locally?**
-
-```bash
-npm ci
-pip install -r requirements-docs.txt
-npm run docs:serve
-```
-
-GitHub Pages must use **GitHub Actions** as its source. The [Docs](.github/workflows/docs.yml) workflow deploys documentation on pushes to `develop`.
-
 **Where do I find package-specific documentation?**
 
 | Path | Role |

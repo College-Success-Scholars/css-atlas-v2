@@ -17,7 +17,7 @@
 "use client"
 
 import * as React from "react"
-import { Command, Compass, CompassIcon } from "lucide-react"
+import { CompassIcon } from "lucide-react"
 
 import { NavMain } from "@/components/layout/nav-main"
 import { NavTeams } from "@/components/layout/nav-teams"

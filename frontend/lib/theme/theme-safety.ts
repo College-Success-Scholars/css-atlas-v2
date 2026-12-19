@@ -2,7 +2,7 @@
  * Forbidden patterns for theme-safe product UI (animated surfaces, overlays, kiosk pages).
  * Shared by Vitest helpers and scripts/check-theme-safety.mjs (keep lists aligned).
  */
-export const THEME_UNSAFE_PATTERNS: RegExp[] = [
+const THEME_UNSAFE_PATTERNS: RegExp[] = [
   /\bbg-white\b/,
   /\bbg-green-/,
   /\btext-green-/,
@@ -16,7 +16,7 @@ export const THEME_UNSAFE_PATTERNS: RegExp[] = [
 export const MUTED_FOREGROUND_ANTIPATTERN =
   /\bbg-(success|warning|info)-muted\b[\s\S]{0,80}?\btext-(success|warning|info)-foreground\b|\btext-(success|warning|info)-foreground\b[\s\S]{0,80}?\bbg-(success|warning|info)-muted\b/
 
-export function findThemeUnsafeMatches(source: string): string[] {
+function findThemeUnsafeMatches(source: string): string[] {
   const matches: string[] = []
   for (const pattern of THEME_UNSAFE_PATTERNS) {
     const found = source.match(new RegExp(pattern.source, "g"))

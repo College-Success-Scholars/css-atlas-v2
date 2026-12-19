@@ -9,7 +9,6 @@
  */
 import { formStatus } from "@css-atlas/shared/form-status";
 import type {
-  MemoFormStatus as FormStatus,
   MemoGradeEntry as GradeEntry,
   RecognitionBoardSectionData,
   TeamLeaderPerformanceRow,
@@ -74,7 +73,6 @@ export function weekNavigation(data: {
 /** Matches backend WEEKLY_MEMO_SNAPSHOT_COMPLETE_PERCENT in weekly-memo-report.service.ts */
 const easternWeekdayLongFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: EASTERN_TIMEZONE })
 const SNAPSHOT_COMPLETE_PERCENT = 80
-
 
 const hasNoMenteeAssignment = (mcfRequired: number): boolean => mcfRequired <= 0
 

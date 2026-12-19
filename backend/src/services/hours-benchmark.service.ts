@@ -50,21 +50,16 @@ import type {
 
 // Wire shapes are defined once, in the API contract.
 export type {
-  HoursBenchmarkArea,
   HoursBenchmarkScoredWeeks,
   HoursBenchmarkCell,
   HoursBenchmarkScholarRow,
-  HoursBenchmarkTeamLeaderRow,
-  HoursBenchmarkLowEvent,
-  HoursBenchmarkSummary,
   HoursBenchmarkHeatmapScope,
-  HoursBenchmarkTutoringSession,
   HoursBenchmarkTutoringGroup,
   HoursBenchmarkReport,
 } from "@css-atlas/shared/contracts/hours-benchmark";
 
 /** Campus week 1 is omitted; scoring starts the following week. */
-export const HOURS_BENCHMARK_FIRST_SCORED_WEEK = 2;
+const HOURS_BENCHMARK_FIRST_SCORED_WEEK = 2;
 
 /** Red / “at or below” band in the template. */
 export const HOURS_BENCHMARK_AT_OR_BELOW_PERCENT = 50;
@@ -308,13 +303,13 @@ function formatMonthDayYear(date: Date): string {
 }
 
 /** e.g. "Week 2 (Sep 7–13)". */
-export function hoursBenchmarkWeekDateLabel(weekNum: number): string {
+function hoursBenchmarkWeekDateLabel(weekNum: number): string {
   const range = campusWeekToDateRange(weekNum);
   if (!range) return `Week ${weekNum}`;
   return `Week ${weekNum} (${formatMonthDay(range.startDate)}–${formatMonthDay(range.endDate)})`;
 }
 
-export function hoursBenchmarkWeekRangeLabel(scoredWeeks: HoursBenchmarkScoredWeeks | null): string {
+function hoursBenchmarkWeekRangeLabel(scoredWeeks: HoursBenchmarkScoredWeeks | null): string {
   if (scoredWeeks == null) return "No scored weeks";
   if (scoredWeeks.fromWeek === scoredWeeks.throughWeek) {
     return `Week ${scoredWeeks.fromWeek}`;
@@ -322,7 +317,7 @@ export function hoursBenchmarkWeekRangeLabel(scoredWeeks: HoursBenchmarkScoredWe
   return `Weeks ${scoredWeeks.fromWeek}–${scoredWeeks.throughWeek}`;
 }
 
-export function hoursBenchmarkDateRangeLabel(scoredWeeks: HoursBenchmarkScoredWeeks | null): string {
+function hoursBenchmarkDateRangeLabel(scoredWeeks: HoursBenchmarkScoredWeeks | null): string {
   if (scoredWeeks == null) return "";
   const start = campusWeekToDateRange(scoredWeeks.fromWeek);
   const end = campusWeekToDateRange(scoredWeeks.throughWeek);

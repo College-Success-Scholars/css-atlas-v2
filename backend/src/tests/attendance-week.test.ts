@@ -135,11 +135,4 @@ describe("Attendance routes — auth gating", () => {
       });
     expect(res.status).toBe(401);
   });
-
-  it("POST /api/attendance/week/:weekNum/by-uids returns 401 without token", async () => {
-    const res = await request(app)
-      .post("/api/attendance/week/1/by-uids")
-      .send({ uids: ["123"] });
-    expect(res.status).toBe(401);
-  });
 });

@@ -9,8 +9,8 @@ import {
 import type { FormLogRowWithLate, McfFormLogRow } from "../models/form-log.model.js";
 
 describe("Form log routes — unauthenticated", () => {
-  it("GET /api/form-logs/mcf/week/1/with-late returns 401 without token", async () => {
-    const res = await request(app).get("/api/form-logs/mcf/week/1/with-late");
+  it("GET /api/form-logs/wahf/week/1/with-late returns 401 without token", async () => {
+    const res = await request(app).get("/api/form-logs/wahf/week/1/with-late");
     expect(res.status).toBe(401);
   });
 

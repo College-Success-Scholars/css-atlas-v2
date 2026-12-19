@@ -8,7 +8,7 @@
 import type { ScheduleBoard, ScheduleBoardScholar, ScheduleBoardShift } from "@css-atlas/shared/contracts/dev";
 import { easternIsoDate } from "@css-atlas/shared/eastern-time";
 import { scholarYearLabel } from "@css-atlas/shared/time";
-import type { ShiftSessionKind, ScholarShiftAssignment } from "../models/session-log.model.js";
+import type { ScholarShiftAssignment } from "../models/session-log.model.js";
 import { getSupabaseClient } from "../supabase/client.js";
 import { fetchScheduledShifts } from "./schedule.service.js";
 import { getActiveSemesterRow } from "./semester.service.js";

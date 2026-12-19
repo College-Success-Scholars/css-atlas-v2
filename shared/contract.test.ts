@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { campusWeekNumber, endpointPath, validate } from "./contract.js";
-import { getWeekAttendanceForUids, getWeekBoard, upsertExcuse } from "./contracts/attendance.js";
+import { getWeekBoard, upsertExcuse } from "./contracts/attendance.js";
 
 describe("endpointPath", () => {
   it("fills path parameters and appends the query string", () => {
@@ -52,14 +52,5 @@ describe("validate — reporting", () => {
     if (result.ok) return;
     expect(result.issues.map((issue) => issue.field)).toEqual(["scholar_uid", "week_num", "kind", "excuse_min"]);
     expect(result).toMatchObject({ field: "scholar_uid", message: "is required" });
-  });
-
-  it("normalises a batch of Scholar IDs and rejects one that is all blanks", () => {
-    expect(validate(getWeekAttendanceForUids.body, { uids: [" 1 ", "", "2"] })).toEqual({ ok: true, data: { uids: ["1", "2"] } });
-    expect(validate(getWeekAttendanceForUids.body, { uids: ["  "] })).toMatchObject({
-      ok: false,
-      field: "uids",
-      message: "must contain at least one scholar UID",
-    });
   });
 });

@@ -35,13 +35,9 @@ export type ProfilesRow = {
 // instead of the shared package's; without it the contract re-exports below fail with TS2742.
 import type {} from "../utils/domain-error.js";
 
-export { APP_ROLE_ORDER, type AppRole } from "@css-atlas/shared/auth";
-
 export type {
   DirectoryFacets,
-  DirectoryFlatResponse,
   DirectoryGroup,
-  DirectoryGroupedResponse,
   DirectoryPagination,
   DirectoryPerson,
   DirectoryResponse,
@@ -51,7 +47,7 @@ export type {
 
 export type { RosterRow, RosterPatch } from "@css-atlas/shared/contracts/dev";
 
-export type DirectoryView = "flat" | "grouped";
+type DirectoryView = "flat" | "grouped";
 export type DirectorySort = "asc" | "desc";
 
 export type DirectoryQuery = {

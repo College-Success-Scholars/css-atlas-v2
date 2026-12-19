@@ -46,7 +46,7 @@ export function formatDurationLabel(hours: number): string {
   return `${hours}h`;
 }
 
-export function easternDateKey(date: Date): string {
+function easternDateKey(date: Date): string {
   return date.toLocaleDateString("en-CA", { timeZone: EASTERN_TIMEZONE });
 }
 

@@ -7,12 +7,10 @@ import { app } from "../app.js";
 
 const AUTH_PROTECTED_ROUTES = [
   "/api/auth/me",
-  "/api/auth/profile",
   "/api/auth/mentees",
   "/api/users/memo-users",
   "/api/traffic/entry-count/1",
-  "/api/form-logs/mcf/week/1/with-late",
-  "/api/daily-activity/minutes?menteeUid=1&weekNum=1&logSource=front_desk",
+  "/api/form-logs/wahf/week/1/with-late",
 ] as const;
 
 const TEAM_LEADER_ROUTES = [

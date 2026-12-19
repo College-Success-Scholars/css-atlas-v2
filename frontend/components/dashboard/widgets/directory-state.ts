@@ -1,7 +1,7 @@
 import type { TeamLeaderRow } from "@css-atlas/shared/contracts/users";
 
-export type DirectoryView = "flat" | "grouped";
-export type DirectorySort = "asc" | "desc";
+type DirectoryView = "flat" | "grouped";
+type DirectorySort = "asc" | "desc";
 
 export type { DirectoryPerson } from "@css-atlas/shared/contracts/users";
 

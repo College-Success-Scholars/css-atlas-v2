@@ -79,9 +79,6 @@
   "react-hooks/exhaustive-deps": [
     "components/dashboard/widgets/directory-dashboard.tsx"
   ],
-  "react-hooks/purity": [
-    "components/ui/sidebar.tsx"
-  ],
   "react-hooks/set-state-in-effect": [
     "app/dashboard/room/_components/room-no-shows-section.tsx",
     "app/dev/schedule-views/scholar-review-modal.tsx",

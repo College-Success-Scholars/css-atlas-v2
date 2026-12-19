@@ -17,9 +17,7 @@ import {
   type HoursBenchmarkTutoringGroup,
 } from "./hours-benchmark.service.js";
 import {
-  isMissingBundledChrome,
   launchWeeklyMemoBrowser,
-  weeklyMemoBrowserLaunchOptions,
 } from "./weekly-memo-pdf.service.js";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -365,7 +363,7 @@ export function renderHoursBenchmarkHtml(
   </body></html>`;
 }
 
-export function hoursBenchmarkPdfOptions(report: HoursBenchmarkReport) {
+function hoursBenchmarkPdfOptions(report: HoursBenchmarkReport) {
   const left = escapeHtml(
     `CSS Hours Benchmark Report · ${report.weekRangeLabel} · Confidential student information`,
   );
@@ -381,8 +379,6 @@ export function hoursBenchmarkPdfOptions(report: HoursBenchmarkReport) {
     waitForFonts: true,
   };
 }
-
-export { weeklyMemoBrowserLaunchOptions as hoursBenchmarkBrowserLaunchOptions, isMissingBundledChrome };
 
 export async function renderHoursBenchmarkPdf(
   report: HoursBenchmarkReport,

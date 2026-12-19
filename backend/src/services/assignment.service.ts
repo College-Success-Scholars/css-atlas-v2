@@ -33,7 +33,7 @@ type ListedRow = Pick<
 >;
 
 /** Empty audience means every team leader; otherwise any shared team. */
-export function isInAudience(audienceTeams: readonly string[], myTeams: readonly string[]): boolean {
+function isInAudience(audienceTeams: readonly string[], myTeams: readonly string[]): boolean {
   return audienceTeams.length === 0 || audienceTeams.some((team) => myTeams.includes(team));
 }
 

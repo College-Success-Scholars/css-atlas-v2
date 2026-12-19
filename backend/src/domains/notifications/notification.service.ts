@@ -6,7 +6,7 @@ import { renderIncompleteSessionMessage } from "./templates/incomplete-session.t
 import { renderMissedSessionMessage } from "./templates/missed-session.template.js";
 import type { NotificationEvent, NotificationOutcome, NotificationRecipient, RenderedNotification } from "./notification.types.js";
 
-export function idempotencyKey(event: NotificationEvent, recipientId: string): string {
+function idempotencyKey(event: NotificationEvent, recipientId: string): string {
   const phase = event.phase === "ended" ? ":ended" : "";
   return `${event.type}:${event.occurrenceRef}${phase}:${recipientId}:slack`;
 }

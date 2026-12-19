@@ -8,11 +8,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { dateToCampusWeek } from "@/lib/format/time";
-import { fetchTeamLeaders, fetchAllUsersForMemo } from "@/lib/server/data";
+import { fetchAllUsersForMemo } from "@/lib/server/data";
 import {
-  getMcfFormLogsForWeekWithLate,
   getWhafFormLogsForWeekWithLate,
-  getWplFormLogsForWeekWithLate,
   getTeamLeaderFormStatsForWeek,
 } from "@/lib/server/data";
 import {
@@ -47,14 +45,10 @@ export default async function FormLogsTestPage({ searchParams }: PageProps) {
   const currentCampusWeek = dateToCampusWeek(new Date());
   const weekNum = parseWeekParam(params.week, currentCampusWeek);
 
-  const [teamLeadersRaw, mcfRowsWithLate, whafRows, wplRowsWithLate, allUsers] =
-    await Promise.all([
-      fetchTeamLeaders(),
-      getMcfFormLogsForWeekWithLate(weekNum),
-      getWhafFormLogsForWeekWithLate(weekNum),
-      getWplFormLogsForWeekWithLate(weekNum),
-      fetchAllUsersForMemo(),
-    ]);
+  const [whafRows, allUsers] = await Promise.all([
+    getWhafFormLogsForWeekWithLate(weekNum),
+    fetchAllUsersForMemo(),
+  ]);
 
   const whafSubmitterUids = new Set(
     whafRows.map((r) => r.scholar_uid).filter((uid): uid is string => Boolean(uid))

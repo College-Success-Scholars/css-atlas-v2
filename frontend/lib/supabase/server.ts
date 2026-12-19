@@ -95,7 +95,7 @@ export async function createClient() {
  * Returns the current user or null. Use in data functions when you need to
  * know who is logged in without requiring auth (e.g. public + personalized views).
  */
-export async function getCurrentUser(): Promise<User | null> {
+async function getCurrentUser(): Promise<User | null> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -108,7 +108,7 @@ export async function getCurrentUser(): Promise<User | null> {
  * with `user_roster` merged in for legacy fields. Matches by auth `user.id`.
  * Uses maybeSingle() so a missing profile returns null without error.
  */
-export async function getCurrentUserWithProfile(): Promise<{
+async function getCurrentUserWithProfile(): Promise<{
   user: User | null;
   profile: ProfilesRow | null;
 }> {
@@ -132,31 +132,6 @@ export async function getCurrentUserWithProfile(): Promise<{
 }
 
 /**
- * Like requireUser(), but also returns the profile from public.profiles (with linked user_roster).
- * Throws if not authenticated.
- */
-export async function requireUserWithProfile(): Promise<{
-  user: User;
-  profile: ProfilesRow | null;
-}> {
-  const { user, profile } = await getCurrentUserWithProfile();
-  if (!user) throw new Error("Unauthorized");
-  return { user, profile };
-}
-
-/**
- * Returns the current user or throws. Use for data that must never be
- * returned to unauthenticated users (e.g. private dashboard data).
- */
-export async function requireUser(): Promise<User> {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new Error("Unauthorized");
-  }
-  return user;
-}
-
-/**
  * Returns the current user if they have team_leader access or higher, or null.
  * Hierarchy: null < team_leader < developer. Use for routes that require team_leader or developer.
  *
@@ -164,7 +139,7 @@ export async function requireUser(): Promise<User> {
  * personas are honored the same way as sidebar gating and backend middleware.
  * Falls back to the Supabase profiles row when /api/auth/me is unavailable.
  */
-export async function getTeamLeaderOrAboveUser(): Promise<User | null> {
+async function getTeamLeaderOrAboveUser(): Promise<User | null> {
   const { user, profile: supabaseProfile } = await getCurrentUserWithProfile();
   if (!user) return null;
 
@@ -199,19 +174,6 @@ export async function getDeveloperUser(): Promise<User | null> {
 export async function requireTeamLeaderOrAbove(): Promise<User> {
   const user = await getTeamLeaderOrAboveUser();
   if (!user) {
-    redirect("/dashboard");
-  }
-  return user;
-}
-
-/**
- * Returns the current user or redirects to /dashboard. Use for routes that require developer access only.
- * Redirects to dashboard if the user is not a developer.
- */
-export async function requireDeveloper(): Promise<User | null> {
-  const user = await getDeveloperUser();
-  if (!user) {
-
     redirect("/dashboard");
   }
   return user;

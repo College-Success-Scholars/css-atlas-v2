@@ -20,7 +20,7 @@
  * - Business logic
  */
 
-export function isEmptyValue(value: unknown): boolean {
+function isEmptyValue(value: unknown): boolean {
   if (value === null || value === undefined) return true
   if (typeof value === "string") return value.trim().length === 0
   if (Array.isArray(value)) return value.length === 0
@@ -28,31 +28,16 @@ export function isEmptyValue(value: unknown): boolean {
   return false
 }
 
-export function formatValue(value: unknown): string {
+function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "—"
   if (typeof value === "string") return value.trim() || "—"
   if (typeof value === "number" || typeof value === "boolean") return String(value)
   try { return JSON.stringify(value) } catch { return "—" }
 }
 
-export function getObjectValueByKeyPattern(obj: Record<string, unknown>, patterns: RegExp[]): unknown {
+function getObjectValueByKeyPattern(obj: Record<string, unknown>, patterns: RegExp[]): unknown {
   const key = Object.keys(obj).find((k) => patterns.some((p) => p.test(k)))
   return key ? obj[key] : undefined
-}
-
-export function formatProjectItem(item: unknown): string {
-  if (item === null || item === undefined) return ""
-  if (typeof item === "string") return item.trim()
-  if (typeof item !== "object") return String(item)
-  const obj = item as Record<string, unknown>
-  const projectName = getObjectValueByKeyPattern(obj, [/project/i, /task/i, /activity/i, /work/i, /time.*did/i, /what/i, /name/i])
-  const hoursValue = getObjectValueByKeyPattern(obj, [/hours?/i, /^hrs?$/i, /duration/i, /time/i])
-  const projectLabel = formatValue(projectName).replace(/^—$/, "").trim()
-  const hoursLabel = formatValue(hoursValue).replace(/^—$/, "").trim()
-  if (projectLabel && hoursLabel) return `${projectLabel}: ${hoursLabel}`
-  if (projectLabel) return projectLabel
-  if (hoursLabel) return hoursLabel
-  return Object.entries(obj).filter(([, v]) => !isEmptyValue(v)).map(([k, v]) => `${k}: ${formatValue(v)}`).join(" | ")
 }
 
 export type WplProjectRow = { name: string; hours: string }

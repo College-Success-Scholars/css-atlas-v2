@@ -119,7 +119,7 @@ const MENTOR_COLUMN = 2;
  * A mentor cell is blank only on a later row for the same scholar.
  * A different scholar always shows their mentor. Grade cells are always written.
  */
-export function blankRepeatedCsvCells(
+function blankRepeatedCsvCells(
   rows: Array<Array<string | number | null>>,
 ): string[][] {
   let previous: string[] | null = null;
@@ -138,7 +138,7 @@ export function blankRepeatedCsvCells(
 }
 
 /** First cell of the file: the campus week numbers the sheet covers, such as 2-5. */
-export function freshmanGradesSheetParticulars(report: FreshmanGradesReport): string {
+function freshmanGradesSheetParticulars(report: FreshmanGradesReport): string {
   const scored = report.scoredWeeks;
   if (scored == null) return "";
   if (scored.fromWeek === scored.throughWeek) return String(scored.fromWeek);
@@ -201,7 +201,7 @@ export function freshmanGradesCsvFilename(
   return `${AUDIENCE_COPY[audience].csvPrefix}-${mode}-${weekPart}.csv`;
 }
 
-export function downloadFreshmanGradesCsv(
+function downloadFreshmanGradesCsv(
   report: FreshmanGradesReport,
   mode: FreshmanGradesCsvMode = "overall",
   audience: FreshmanGradesAudience = "freshman",
@@ -221,7 +221,7 @@ export function hoursDetail(hours: FreshmanGradeHoursWeek): string {
 }
 
 /** Lists the capped percents that were averaged, skipping unscored weeks. */
-export function averageExplanation(
+function averageExplanation(
   label: string,
   cappedPcts: Array<number | null>,
 ): string {

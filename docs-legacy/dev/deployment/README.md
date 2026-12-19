@@ -84,7 +84,6 @@ Required at compose build/run: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (root 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
 | [`.github/workflows/ci.yml`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/.github/workflows/ci.yml) | Push/PR (`develop`, `main`) | Build `shared` → backend test+build → frontend test+lint+build → `docker compose build` → compose up + [`scripts/smoke-test.sh`](../scripts/README.md) |
-| [`.github/workflows/docs.yml`](https://github.com/College-Success-Scholars/css-atlas-v2/blob/develop/.github/workflows/docs.yml) | Push to `develop` (docs paths) | MkDocs → GitHub Pages |
 
 Railway is configured **outside** these workflows: CI validates, and Railway deploys from GitHub once checks pass (`checkSuites: true` in `.railway/railway.ts`).
 

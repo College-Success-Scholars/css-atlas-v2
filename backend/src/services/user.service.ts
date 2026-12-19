@@ -52,8 +52,8 @@ function uniqueNonEmptyStrings(values: string[]): string[] {
   return [...new Set(values)].filter(Boolean);
 }
 
-export const ENROLLED_STATUS = "enrolled";
-export const GRADUATED_STATUS = "graduated";
+const ENROLLED_STATUS = "enrolled";
+const GRADUATED_STATUS = "graduated";
 
 type DirectorySourceRow = Pick<
   Database["public"]["Tables"]["user_roster"]["Row"],
@@ -85,11 +85,11 @@ export function mapDirectoryPerson(
   };
 }
 
-export function encodeDirectoryCursor(cursor: DirectoryCursor): string {
+function encodeDirectoryCursor(cursor: DirectoryCursor): string {
   return Buffer.from(JSON.stringify(cursor)).toString("base64url");
 }
 
-export function decodeDirectoryCursor(value: string): DirectoryCursor {
+function decodeDirectoryCursor(value: string): DirectoryCursor {
   try {
     const parsed: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
     if (
@@ -234,7 +234,7 @@ export function isGraduated(status: string | null | undefined): boolean {
   return (status ?? "").toLowerCase() === GRADUATED_STATUS;
 }
 
-export function isScholarProgramRole(programRole: string | null | undefined): boolean {
+function isScholarProgramRole(programRole: string | null | undefined): boolean {
   return (programRole ?? "").toLowerCase() === "scholar";
 }
 
@@ -254,7 +254,7 @@ export function isEligibleScholar(
 }
 
 /** Roster program_role Coordinator only — does not match Program Coordinator. */
-export function isCoordinator(programRole: string | null | undefined): boolean {
+function isCoordinator(programRole: string | null | undefined): boolean {
   return (programRole ?? "").toLowerCase().trim() === "coordinator";
 }
 

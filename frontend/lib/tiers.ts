@@ -20,7 +20,7 @@
  */
 import type { MenteeReview, WeekReviewSummary, WeekTier } from "@/lib/types/mentee-review"
 
-export const TIER_CUTOFFS = {
+const TIER_CUTOFFS = {
   0: { rare: 105, epic: 115, legendary: 125 },
   1: { rare: 115, epic: 135, legendary: 155 },
 } as const
@@ -30,7 +30,7 @@ export const TIER_CUTOFFS = {
 /**
  * Compatibility fallback for older review payloads without a roster cohort.
  */
-export const DEFAULT_CLASS_YEAR = 0
+const DEFAULT_CLASS_YEAR = 0
 
 export interface HourTierInput {
   loggedMinutes: number

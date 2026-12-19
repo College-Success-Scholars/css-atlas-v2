@@ -14,7 +14,6 @@
  * - Ticket → campus-week minute aggregation (via weekly-minutes helpers)
  * - scholar_week_excuses queries keyed by week_start
  * - Shared getCampusWeekAttendance for Memo and teams boards
- * - Mentee UID slice via getWeekAttendanceForUids
  *
  * ## What does NOT belong here
  * - HTTP request/response logic
@@ -33,9 +32,7 @@ import {
   enrichWithScholarNames,
   fetchFrontDeskLogs,
   fetchStudySessionLogs,
-  getFrontDeskCompletedSessions,
   getScholarsWithValidEntryExit,
-  getStudySessionCompletedSessions,
 } from "./session-log.service.js";
 import { SESSION_TYPE_FRONT_DESK } from "../models/session-log.model.js";
 import { computeWeeklyMinutesByUid } from "./weekly-minutes.service.js";
@@ -43,7 +40,6 @@ import { fetchAllUsersForMemo, isEligibleScholar } from "./user.service.js";
 import { EMPTY_WEEKLY_MINUTES } from "../models/weekly-minutes.model.js";
 import type { WeeklyMinutesByDay } from "../models/weekly-minutes.model.js";
 import type {
-  AttendanceForUids,
   AttendanceKind,
   AttendanceWeekBoard,
   AttendanceWeekBoardRow,
@@ -297,55 +293,6 @@ export async function getCampusWeekAttendance(
     ssByUid: buildTotalsMap(ssMinutes, excuses.study_session),
     fdSessions,
     ssSessions,
-  };
-}
-
-/**
- * Campus-week FD/SS minutes + excuses for specific scholars (mentees page).
- * Same ticket + scholar_week_excuses math as Memo / week boards.
- */
-export async function getWeekAttendanceForUids(
-  weekNum: number,
-  uids: ReadonlyArray<string>
-): Promise<AttendanceForUids> {
-  const range = campusWeekToDateRange(weekNum);
-  if (!range) throw new Error(`Invalid week number: ${weekNum}`);
-  const weekStart = campusWeekStartDate(weekNum);
-  if (!weekStart) throw new Error(`Invalid week number: ${weekNum}`);
-  const scholarUids = uniqueUids(uids);
-  if (scholarUids.length === 0) {
-    return { week_num: weekNum, week_start: weekStart, rows: [] };
-  }
-
-  const fetchEnd = getWeekFetchEnd(range);
-  const weekRange = { startDate: range.startDate, endDate: range.endDate };
-  const [fdSessions, ssSessions, excuses] = await Promise.all([
-    getFrontDeskCompletedSessions({
-      startDate: range.startDate,
-      endDate: fetchEnd,
-      scholarUids,
-    }),
-    getStudySessionCompletedSessions({
-      startDate: range.startDate,
-      endDate: fetchEnd,
-      scholarUids,
-    }),
-    fetchExcusesForWeekStart(weekStart, scholarUids),
-  ]);
-
-  const fdByUid = buildTotalsMap(
-    computeWeeklyMinutesByUid(fdSessions, weekRange),
-    excuses.front_desk
-  );
-  const ssByUid = buildTotalsMap(
-    computeWeeklyMinutesByUid(ssSessions, weekRange),
-    excuses.study_session
-  );
-
-  return {
-    week_num: weekNum,
-    week_start: weekStart,
-    rows: attendanceRowsForUids(weekNum, scholarUids, fdByUid, ssByUid),
   };
 }
 

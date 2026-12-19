@@ -22,10 +22,10 @@ const CHANGE_COLUMNS =
 
 const POSTGRES_UNIQUE_VIOLATION = "23505";
 
-export const isoInstant = (value: string): string => new Date(value).toISOString();
+const isoInstant = (value: string): string => new Date(value).toISOString();
 const clock = (value: string): string => value.slice(0, 5);
 
-export function toSlot(row: { session_kind: ShiftKind; day_of_week: number; start_time: string; end_time: string }): Slot {
+function toSlot(row: { session_kind: ShiftKind; day_of_week: number; start_time: string; end_time: string }): Slot {
   return { kind: row.session_kind, day_of_week: row.day_of_week, start_time: clock(row.start_time), end_time: clock(row.end_time) };
 }
 

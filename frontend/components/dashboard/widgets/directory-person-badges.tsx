@@ -46,7 +46,7 @@ function avatarClassName(name: string): string {
   return AVATAR_STYLES[paletteIndex(name, AVATAR_STYLES.length)]!;
 }
 
-export function initialsFor(name: string): string {
+function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const first = parts[0]?.[0] ?? "";
   const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";

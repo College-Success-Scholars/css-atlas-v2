@@ -29,17 +29,6 @@ export const cssColor = {
 } as const
 
 /**
- * Read a computed CSS color from the document root (client-only).
- * Useful when a library needs a resolved rgb/hex string instead of `var(--…)`.
- */
-export function readCssColor(
-  property: string,
-  element: Element = document.documentElement
-): string {
-  return getComputedStyle(element).getPropertyValue(property).trim()
-}
-
-/**
  * Theme-aware intensity blend for heatmaps (empty → token).
  * Uses `color-mix` so light/dark tokens update without hex interpolation.
  */

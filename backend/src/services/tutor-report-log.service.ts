@@ -219,14 +219,3 @@ export async function getTutorReportLogsByUid(uid: string): Promise<TutorReportL
   return withoutProbeTutorReports((data ?? []) as TutorReportLogRow[]);
 }
 
-export async function getTutorReportLogsByUids(uids: string[]): Promise<TutorReportLogRow[]> {
-  if (!uids.length) return [];
-  const supabase = getSupabaseClient();
-  const { data, error } = await supabase
-    .from("tutor_report_logs")
-    .select("*")
-    .in("scholar_uid", uids);
-  if (error) throw error;
-  return withoutProbeTutorReports((data ?? []) as TutorReportLogRow[]);
-}
-

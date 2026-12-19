@@ -27,7 +27,7 @@ export function isSchemaDriftError(error: unknown): boolean {
   return SCHEMA_DRIFT_CODES.has(String((error as { code?: unknown }).code ?? ""));
 }
 
-export const SCHEMA_DRIFT_MESSAGE =
+const SCHEMA_DRIFT_MESSAGE =
   "The database is missing a migration this version of Atlas needs. A developer can find it with `npm run db:check`.";
 
 export function supabaseErrorStatus(error: unknown): number {

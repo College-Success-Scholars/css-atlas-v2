@@ -4,13 +4,6 @@ import {
   parseEasternDate,
 } from "@/lib/format/time"
 import type { GradeBand, HourBand, ShiftSessionKind, ShiftStatus } from "@css-atlas/shared/contracts/mentees"
-import type { WahfRow } from "@/lib/types/supabase"
-import {
-  computeWeekOptions,
-  type WeekOption,
-} from "@/components/personal/utils"
-
-export { computeWeekOptions, type WeekOption }
 
 // ---------------------------------------------------------------------------
 // Campus-week hours (tickets + excuses — same scale as Weekly Memo)
@@ -24,46 +17,6 @@ export type DailyHoursEntry = {
   scheduledEnd: string | null
   noShow: boolean
   unscheduled: boolean
-}
-
-// ---------------------------------------------------------------------------
-// WAHF status
-// ---------------------------------------------------------------------------
-
-export type WahfStatus = {
-  submitted: boolean
-  dueDate: string
-  daysOverdue: number
-  latestSubmission: WahfRow | null
-}
-
-export function wahfGradeEntries(submission: WahfRow | null) {
-  return Object.entries(submission?.assignment_grades ?? {}).flatMap(([course, assignments]) =>
-    Object.entries(assignments).flatMap(([assessment, grade]) =>
-      grade.trim() ? [{ course, assessment, grade }] : [],
-    ),
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Tutoring
-// ---------------------------------------------------------------------------
-
-export type TutoringSessionDerived = {
-  id: number
-  course: string
-  tutorName: string
-  durationMinutes: number
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-export function menteeName(
-  mentee: { first_name: string | null; last_name: string | null },
-): string {
-  return [mentee.first_name, mentee.last_name].filter(Boolean).join(" ") || "Unknown"
 }
 
 // ---------------------------------------------------------------------------
@@ -114,7 +67,7 @@ const WEEKDAY_NAMES = [
 ] as const
 
 /** One-decimal hours from exact minutes. */
-export function hoursFromMinutes(minutes: number): number {
+function hoursFromMinutes(minutes: number): number {
   return Math.round((minutes / 60) * 10) / 10
 }
 
